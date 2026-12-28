@@ -1,0 +1,245 @@
+/* Used with Home.css, which sets the colors and shared card and button styles */
+
+.entry-page { padding-top: 40px; }
+.entry-page > * { max-width: 980px; margin-inline: auto !important; }
+
+.home .section-label {
+  color: #3c3c37;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.home .entry-error { margin: 12px 0; font-weight: 600; }
+
+/* Header */
+.home .back-link { display: block; color: var(--blue); font-weight: 600; text-decoration: none; }
+.home .back-link:hover { text-decoration: underline; }
+
+.entry-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin: 6px 0 20px;
+}
+
+.entry-title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.home .entry-title h1 { font-size: 30px; }
+.home .entry-meta { margin-top: 6px; color: var(--ink-muted); }
+.entry-meta a { color: var(--blue); text-decoration: none; }
+.entry-meta a:hover { text-decoration: underline; }
+
+.entry-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.home .entry-buttons :is(a, button) { font-weight: 600; text-decoration: none; }
+.no-next { padding: 7px 12px; border: 1px dashed #d5d4cb; border-radius: 8px; color: #73736c; }
+
+/* Layout */
+.entry-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.58fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.entry-side { display: grid; gap: 16px; min-width: 0; }
+.entry-page .card { padding: 18px; }
+.home.entry-page .card h2 { font-size: 18px; }
+
+.card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin-bottom: 10px; }
+.card-head > span { color: var(--ink-muted); font-size: 12px; }
+
+/* Goals */
+.goal-group + .goal-group { margin-top: 16px; }
+.goal-group-head { display: flex; justify-content: space-between; color: var(--ink-muted); font-size: 12px; font-weight: 600; }
+
+.goal {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 5px;
+  padding: 6px 11px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+}
+
+.goal.done { border-color: #b5d9c0; background: #e6f2e9; color: #1f4d2f; }
+.goal.missed { border-color: #edbdb8; background: #f9e7e5; color: #7c1c17; }
+.goal-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.goal-steps { flex: none; color: #55554f; font-size: 12px; font-weight: 600; }
+
+.home .goal-mark {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1.5px solid #8f8e84;
+  border-radius: 5px;
+  background: var(--card);
+}
+
+/* Makes the small box easier to hit */
+.goal-mark::after { content: ''; position: absolute; inset: -8px; }
+.home .goal-mark:hover { border-color: var(--ink); }
+
+.step { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+.step input { flex: none; width: 14px; height: 14px; margin: 0; }
+.step :is(s, span) { min-width: 0; overflow-wrap: anywhere; }
+
+.home .goal.done .goal-mark { border-color: #3b7a52; background: #3b7a52; }
+.home .goal.missed .goal-mark { border-color: #b03f33; background: #b03f33; }
+
+.steps { margin: 4px 0 10px 20px !important; padding-left: 12px !important; border-left: 2px solid var(--line-soft); }
+.steps li { padding: 2px 0; overflow-wrap: anywhere; }
+.steps li:has(s) { color: var(--ink-muted); }
+
+.home .goal-note { margin: 4px 0 8px 32px; color: var(--ink-muted); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Completion footer */
+.rate-footer { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.rate-footer > div:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.rate-footer div > span { color: var(--ink-muted); }
+.rate-footer .low-rate { color: #a02c25; }
+.rate-bar { display: flex; height: 6px; margin-top: 8px; overflow: hidden; border-radius: 3px; background: var(--line-soft); }
+.rate-bar .bar-done { background: #3b7a52; }
+.rate-bar .bar-missed { background: #b03f33; }
+
+/* ⓘ tooltips */
+.info { position: relative; display: inline-block; }
+
+.home .info button {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid #8f8e84;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-muted);
+  font: 600 10px/1 Georgia, serif;
+  cursor: help;
+}
+
+.info [role='tooltip'] {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 6px);
+  left: -8px;
+  visibility: hidden;
+  width: max-content;
+  max-width: 220px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  font: 400 13px/1.4 Inter, system-ui, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.info:hover [role='tooltip'], .info:focus-within [role='tooltip'] { visibility: visible; }
+
+/* Side column */
+.reflection { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+
+.prompt-card { padding: 18px; border-radius: 16px; background: var(--blue-soft); overflow-wrap: anywhere; }
+.home .prompt-card .section-label { color: #1f3c96; font-size: 12px !important; }
+.home .prompt-question { margin-bottom: 8px; color: #41507e; }
+
+.home .kudos-line { display: flex; gap: 8px; margin-top: 8px; }
+.heart { color: #b03f33; }
+.friend-comment { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--page); overflow-wrap: anywhere; }
+.friend-comment p:first-child, .home .card-note { color: var(--ink-muted); font-size: 12px; }
+.home :is(.friends-empty, .card-note) { margin-top: 10px; }
+
+/* Edit mode */
+.entry-page :is(input:not([type='checkbox']), textarea), .thread input {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid #cfcec5;
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+
+.entry-page textarea { display: block; line-height: 1.6; resize: vertical; }
+.home textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.entry-name { flex: 1; max-width: 420px; }
+.entry-name label { color: var(--ink-muted); }
+.home .entry-name input { font-family: var(--font-display); font-size: 22px; font-weight: 600; }
+
+.goal-edit { display: flex; gap: 6px; margin-top: 6px; }
+
+.mark {
+  flex: none;
+  width: 36px;
+  border: 1px solid #cfcec5;
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink-muted);
+}
+
+.mark:hover { border-color: var(--ink); }
+.mark.yes[aria-pressed='true'] { border-color: #3b7a52; background: #3b7a52; color: #fff; }
+.mark.no[aria-pressed='true'] { border-color: #b03f33; background: #b03f33; color: #fff; }
+
+.step-edit { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.step-edit input[type='checkbox'] { flex: none; width: 16px; height: 16px; margin: 0; }
+.steps .link-button { flex: none; font-size: 13px; }
+.home button:disabled { opacity: 0.6; cursor: default; }
+
+/* Friend's week pop-up */
+.friend-head {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 24px 12px;
+  background: var(--card);
+}
+
+.friend-head .avatar { width: 42px; height: 42px; font-size: 17px; }
+.friend-title { flex: 1; min-width: 0; }
+.home .friend-title h2 { font-size: 20px; }
+.friend-body { padding: 0 24px 24px; }
+.friend-body section { margin-top: 18px; }
+
+.friend-goal { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 0; }
+.friend-goal > span { min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
+
+.reactions { display: flex; flex: none; gap: 6px; }
+.home :is(.reactions button, .friend-close) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.home :is(.reactions button, .friend-close):hover { background: rgb(0 0 0 / 0.06); color: var(--ink); }
+.home .reactions .given { color: #b03f33; }
+.reactions .given .icon { fill: currentColor; }
+
+.thread { margin: 4px 0 10px; padding: 10px; border-radius: 10px; background: var(--page); }
+.home .thread > p { margin-bottom: 6px; color: var(--ink-muted); font-size: 12px; }
+.thread-comment { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.thread-comment span { min-width: 0; overflow-wrap: anywhere; }
+.thread-comment .link-button { flex: none; font-size: 13px; }
+.thread-new { display: flex; gap: 8px; }
+
+@media (max-width: 860px) {
+  .entry-grid { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,0 +1,618 @@
+import { useEffect, useState } from 'react'
+import { Link, Navigate, useNavigate } from 'react-router'
+import { supabase } from '../lib/supabase'
+import { ENTRY_COLUMNS, SECTIONS, goalsIn, stepsOf, type Entry } from '../lib/entries'
+import { STEP_PATHS, toSaturday, toSunday, todayIn } from '../lib/onboarding'
+import { weekLabel, weeksBetween } from '../lib/weeks'
+import InfoTip from './InfoTip'
+import RateFooter from './RateFooter'
+import './Home.css'
+import './Entry.css'
+import './Week.css'
+
+type Chapter = { name: string; start_date: string; end_date: string }
+type WeekData = {
+  userId: string
+  sunday: string
+  postedId: string | null // this week's entry, if it's already posted
+  last: Entry | null
+  reflection: string
+  question: string | null
+  chapter: Chapter | null
+}
+
+type Mark = { completed: boolean | null; note: string }
+type PlanStep = { key: string; text: string }
+type PlanGoal = { key: string; text: string; steps: PlanStep[] }
+type Draft = {
+  step: 1 | 2 | 3
+  marks: Record<string, Mark>
+  reflection: string
+  answer: string
+  title: string
+  plan: Record<string, PlanGoal[]>
+}
+type StepProps = { data: WeekData; draft: Draft; edit: (change: Partial<Draft>) => void }
+
+const UNMARKED: Mark = { completed: null, note: '' }
+const STEPS = ['Review', 'Prompt', 'Plan'] as const
+const newGoal = (): PlanGoal => ({ key: crypto.randomUUID(), text: '', steps: [] })
+
+async function loadWeek(): Promise<WeekData | string> {
+  const { data: auth } = await supabase.auth.getSession()
+  if (!auth.session) return '/login'
+  const userId = auth.session.user.id
+
+  const { data: me, error: profileError } = await supabase
+    .from('profiles')
+    .select('time_zone, onboarding_step')
+    .eq('id', userId)
+    .maybeSingle()
+  if (profileError) throw profileError
+  if (!me) return '/login'
+  if (STEP_PATHS[me.onboarding_step]) return STEP_PATHS[me.onboarding_step]
+
+  const sunday = toSunday(todayIn(me.time_zone))
+  const [current, last, prompt, chapter] = await Promise.all([
+    supabase
+      .from('entries')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('week_start', sunday)
+      .maybeSingle(),
+    supabase
+      .from('entries')
+      .select(ENTRY_COLUMNS)
+      .eq('user_id', userId)
+      .not('posted_at', 'is', null)
+      .lt('week_start', sunday)
+      .order('week_start', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase.from('prompts').select('question').eq('week_start', sunday).maybeSingle(),
+    supabase
+      .from('chapters')
+      .select('name, start_date, end_date')
+      .eq('user_id', userId)
+      .lte('start_date', toSaturday(sunday))
+      .gte('end_date', sunday)
+      .order('start_date', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ])
+  const failed = current.error || last.error || prompt.error || chapter.error
+  if (failed) throw failed
+
+  const lastEntry = last.data as unknown as Entry | null
+  let reflection = ''
+  if (lastEntry) {
+    const { data, error } = await supabase
+      .from('entry_reflections')
+      .select('text')
+      .eq('entry_id', lastEntry.id)
+      .maybeSingle()
+    if (error) throw error
+    reflection = data?.text ?? ''
+  }
+
+  return {
+    userId,
+    sunday,
+    postedId: current.data?.id ?? null,
+    last: lastEntry,
+    reflection,
+    question: prompt.data?.question ?? null,
+    chapter: chapter.data,
+  }
+}
+
+// The draft survives a refresh, but not closing the tab, since it's private
+const draftKey = (data: WeekData) => `week-draft:${data.userId}:${data.sunday}`
+
+function startingDraft(data: WeekData): Draft {
+  const fresh: Draft = {
+    step: 1,
+    marks: Object.fromEntries(
+      (data.last?.goals ?? []).map((g) => [
+        g.id,
+        { completed: g.result?.completed ?? null, note: g.note?.text ?? '' },
+      ]),
+    ),
+    reflection: data.reflection,
+    answer: '',
+    title: '',
+    plan: {
+      pursuits: [newGoal(), newGoal()],
+      foundation: [newGoal()],
+      side_quests: [newGoal()],
+    },
+  }
+  try {
+    const saved = sessionStorage.getItem(draftKey(data))
+    return saved ? { ...fresh, ...JSON.parse(saved) } : fresh
+  } catch {
+    return fresh
+  }
+}
+
+function Review({ data, draft, edit }: StepProps) {
+  const [open, setOpen] = useState<Record<string, boolean>>({}) // expanded steps and notes
+  const { last } = data
+  if (!last) {
+    return (
+      <section className="card week-single">
+        <h2>Nothing to review yet</h2>
+        <p className="muted">You don't have an earlier week to look back on.</p>
+        <div className="step-footer">
+          <span>1 / 3</span>
+          <button type="button" className="accept" onClick={() => edit({ step: 2 })}>Next →</button>
+        </div>
+      </section>
+    )
+  }
+
+  const markOf = (id: string) => draft.marks[id] ?? UNMARKED
+  const setMark = (id: string, change: Partial<Mark>) =>
+    edit({ marks: { ...draft.marks, [id]: { ...markOf(id), ...change } } })
+  const toggle = (key: string) => setOpen((o) => ({ ...o, [key]: !o[key] }))
+
+  return (
+    <div className="entry-grid">
+      <section className="card">
+        <div className="card-head">
+          <h2>How did last week's goals go?</h2>
+          <span>Mark each goal ✓ or ✕ · add a note if it helps.</span>
+        </div>
+
+        {SECTIONS.map((section) => {
+          const goals = goalsIn(last, section.id)
+          if (goals.length === 0) return null
+          return (
+            <div key={section.id} className="goal-group">
+              <div className="goal-group-head">
+                <h3 className="section-label">
+                  {section.name} <InfoTip about={section.name} text={section.tip} />
+                </h3>
+                <span>{goals.filter((g) => markOf(g.id).completed).length}/{goals.length}</span>
+              </div>
+
+              {goals.map((goal) => {
+                const { completed, note } = markOf(goal.id)
+                const steps = stepsOf(last, goal.id)
+                const stepsKey = `steps:${goal.id}`
+                const noteKey = `note:${goal.id}`
+                const state = completed === null ? '' : completed ? 'done' : 'missed'
+                return (
+                  <div key={goal.id}>
+                    <div className={`goal review-goal ${state}`}>
+                      {steps.length > 0 && (
+                        <button
+                          type="button"
+                          className="steps-toggle"
+                          aria-expanded={Boolean(open[stepsKey])}
+                          aria-label={`Sub-goals of ${goal.text}`}
+                          onClick={() => toggle(stepsKey)}
+                        >
+                          <span aria-hidden="true">{open[stepsKey] ? '▾' : '▸'}</span>
+                          {steps.filter((s) => markOf(s.id).completed).length}/{steps.length} steps
+                        </button>
+                      )}
+                      <span className="goal-text">{goal.text}</span>
+                      <button
+                        type="button"
+                        className={`note-button ${note.trim() ? 'has-note' : ''}`}
+                        aria-expanded={Boolean(open[noteKey])}
+                        aria-label={`Note on ${goal.text}`}
+                        onClick={() => toggle(noteKey)}
+                      >
+                        ✎ Note
+                      </button>
+                      <button
+                        type="button"
+                        className="mark yes"
+                        title="Completed"
+                        aria-label={`Completed: ${goal.text}`}
+                        aria-pressed={completed === true}
+                        onClick={() => setMark(goal.id, { completed: completed === true ? null : true })}
+                      >
+                        ✓
+                      </button>
+                      <button
+                        type="button"
+                        className="mark no"
+                        title="Did not complete"
+                        aria-label={`Did not complete: ${goal.text}`}
+                        aria-pressed={completed === false}
+                        onClick={() =>
+                          setMark(goal.id, { completed: completed === false ? null : false })
+                        }
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    {open[noteKey] && (
+                      <textarea
+                        className="goal-note-input"
+                        autoFocus
+                        rows={2}
+                        maxLength={500}
+                        aria-label={`Note on ${goal.text}. Only you can see this.`}
+                        placeholder={
+                          completed === null
+                            ? 'Add a note on this goal'
+                            : completed
+                              ? 'What made this work?'
+                              : 'What got in the way?'
+                        }
+                        value={note}
+                        onChange={(e) => setMark(goal.id, { note: e.target.value })}
+                      />
+                    )}
+
+                    {open[stepsKey] && (
+                      <ul className="steps">
+                        {steps.map((step) => {
+                          const checked = markOf(step.id).completed === true
+                          return (
+                            <li key={step.id}>
+                              <label className="step">
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={(e) => setMark(step.id, { completed: e.target.checked })}
+                                />
+                                {checked ? <s>{step.text}</s> : <span>{step.text}</span>}
+                              </label>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )
+        })}
+
+        <RateFooter
+          results={last.goals.filter((g) => !g.parent_id).map((g) => markOf(g.id).completed)}
+        />
+      </section>
+
+      <section className="card">
+        <h2>
+          <label htmlFor="week-reflection">Week reflection</label>{' '}
+          <InfoTip about="the reflection" text="A few honest sentences. Only you can see this." />
+        </h2>
+        <p className="week-question">
+          How did you do on your goals? What's working, what's not, and what did you learn over the
+          last week?
+        </p>
+        <textarea
+          id="week-reflection"
+          rows={10}
+          maxLength={5000}
+          value={draft.reflection}
+          onChange={(e) => edit({ reflection: e.target.value })}
+        />
+        <div className="step-footer">
+          <span>1 / 3</span>
+          <button type="button" className="accept" onClick={() => edit({ step: 2 })}>Next →</button>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function Prompt({ data, draft, edit }: StepProps) {
+  return (
+    <section className="card week-single">
+      <div className="prompt-top">
+        <h2 className="section-label">Weekly prompt</h2>
+        {data.question && <span className="pill">👁 Your friends will see this answer</span>}
+      </div>
+      {data.question ? (
+        <>
+          <p className="big-question" id="prompt-question">{data.question}</p>
+          <textarea
+            rows={9}
+            maxLength={2000}
+            aria-labelledby="prompt-question"
+            value={draft.answer}
+            onChange={(e) => edit({ answer: e.target.value })}
+          />
+        </>
+      ) : (
+        <p className="muted">There's no prompt this week. You can go straight to your plan.</p>
+      )}
+      <div className="step-footer">
+        <button type="button" className="outline" onClick={() => edit({ step: 1 })}>← Back</button>
+        <span>2 / 3</span>
+        <button type="button" className="accept" onClick={() => edit({ step: 3 })}>Next →</button>
+      </div>
+    </section>
+  )
+}
+
+function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
+  error: string
+  saving: boolean
+  onDone: () => void
+}) {
+  const [focusKey, setFocusKey] = useState('') // the input that was just added
+  const label = weekLabel(data.sunday)
+
+  const setGoals = (section: string, goals: PlanGoal[]) =>
+    edit({ plan: { ...draft.plan, [section]: goals } })
+
+  return (
+    <div className="entry-grid">
+      <section className="card">
+        <h2>Set your goals for {label}</h2>
+
+        {SECTIONS.map((section) => {
+          const goals = draft.plan[section.id]
+          const editGoal = (key: string, change: Partial<PlanGoal>) =>
+            setGoals(section.id, goals.map((g) => (g.key === key ? { ...g, ...change } : g)))
+          return (
+            <div key={section.id} className="goal-group plan-group">
+              <h3 className="section-label">
+                {section.name} <InfoTip about={section.name} text={section.tip} />
+              </h3>
+
+              {goals.map((goal, i) => (
+                <div key={goal.key}>
+                  <div className="plan-row">
+                    <input
+                      aria-label={`${section.name} goal ${i + 1}`}
+                      autoFocus={goal.key === focusKey}
+                      maxLength={200}
+                      value={goal.text}
+                      onChange={(e) => editGoal(goal.key, { text: e.target.value })}
+                    />
+                    <button
+                      type="button"
+                      className="link-button"
+                      onClick={() => {
+                        const step = { key: crypto.randomUUID(), text: '' }
+                        editGoal(goal.key, { steps: [...goal.steps, step] })
+                        setFocusKey(step.key)
+                      }}
+                    >
+                      + Sub-goal
+                    </button>
+                    <button
+                      type="button"
+                      className="remove"
+                      aria-label={`Remove ${section.name} goal ${i + 1}`}
+                      onClick={() => setGoals(section.id, goals.filter((g) => g.key !== goal.key))}
+                    >
+                      ✕
+                    </button>
+                  </div>
+
+                  {goal.steps.map((step) => (
+                    <div key={step.key} className="plan-row plan-step">
+                      <input
+                        aria-label="Sub-goal"
+                        placeholder="Sub-goal (doesn't count toward your rate)"
+                        autoFocus={step.key === focusKey}
+                        maxLength={200}
+                        value={step.text}
+                        onChange={(e) =>
+                          editGoal(goal.key, {
+                            steps: goal.steps.map((s) =>
+                              s.key === step.key ? { ...s, text: e.target.value } : s,
+                            ),
+                          })
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="remove"
+                        aria-label="Remove sub-goal"
+                        onClick={() =>
+                          editGoal(goal.key, { steps: goal.steps.filter((s) => s.key !== step.key) })
+                        }
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ))}
+
+              <button
+                type="button"
+                className="link-button add-goal"
+                onClick={() => {
+                  const goal = newGoal()
+                  setGoals(section.id, [...goals, goal])
+                  setFocusKey(goal.key)
+                }}
+              >
+                + Add goal
+              </button>
+            </div>
+          )
+        })}
+      </section>
+
+      <div className="entry-side">
+        <section className="card">
+          <h2><label htmlFor="week-title">Name your week</label></h2>
+          <input
+            id="week-title"
+            className="week-title"
+            maxLength={40}
+            placeholder={label}
+            value={draft.title}
+            onChange={(e) => edit({ title: e.target.value })}
+          />
+          <p className="card-note">This becomes the entry name in your Log.</p>
+        </section>
+
+        <section className="prompt-card">
+          <h2 className="section-label">From your prompt</h2>
+          {data.question && <p className="prompt-question">{data.question}</p>}
+          <p className="prompt-answer">
+            {!data.question
+              ? 'There was no prompt this week.'
+              : draft.answer.trim() || 'You skipped the prompt this week.'}
+          </p>
+        </section>
+
+        <div>
+          {error && <p className="entry-error" role="alert">{error}</p>}
+          <div className="step-footer">
+            <button type="button" className="outline" onClick={() => edit({ step: 2 })}>← Back</button>
+            <span>3 / 3</span>
+            <button type="button" className="accept" disabled={saving} onClick={onDone}>
+              {saving ? 'Saving…' : 'Done ✓'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function WeekForm({ data }: { data: WeekData }) {
+  const navigate = useNavigate()
+  const [draft, setDraft] = useState(() => startingDraft(data))
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const edit = (change: Partial<Draft>) => setDraft((d) => ({ ...d, ...change }))
+  const { last, chapter, sunday } = data
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(draftKey(data), JSON.stringify(draft))
+    } catch {
+      // Without storage the draft still works, it just won't survive a refresh
+    }
+  }, [data, draft])
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [draft.step])
+
+  async function save() {
+    setError('')
+    const plan = SECTIONS.flatMap(({ id }) =>
+      draft.plan[id]
+        .filter((goal) => goal.text.trim())
+        .map((goal) => ({ section: id, text: goal.text, steps: goal.steps.map((s) => s.text) })),
+    )
+    if (plan.length === 0) {
+      setError('Add at least one goal.')
+      return
+    }
+
+    setSaving(true)
+    const { error: failed } = await supabase.rpc('save_week', {
+      planned_week: sunday,
+      last_entry: last?.id ?? null,
+      last_reflection: draft.reflection,
+      marks: (last?.goals ?? []).map((g) => ({ id: g.id, ...(draft.marks[g.id] ?? UNMARKED) })),
+      week_title: draft.title.trim() || weekLabel(sunday),
+      answer: draft.answer,
+      plan,
+    })
+    if (failed) {
+      setError(failed.code === '23505' ? "You've already posted this week." : failed.message)
+      setSaving(false)
+      return
+    }
+    try {
+      sessionStorage.removeItem(draftKey(data))
+    } catch {
+      // Nothing was stored
+    }
+    navigate('/')
+  }
+
+  return (
+    <>
+      <div className="entry-top">
+        <div>
+          <h1>Weekly entry</h1>
+          <p className="entry-meta">
+            {last && `Closing out ${weekLabel(last.week_start)} · ${last.title} and planning `}
+            {!last && 'Planning '}
+            {weekLabel(sunday)}
+            {chapter &&
+              ` · ${chapter.name}, week ${weeksBetween(chapter.start_date, sunday) + 1} of ${
+                weeksBetween(chapter.start_date, toSunday(chapter.end_date)) + 1
+              }`}
+          </p>
+        </div>
+        <nav className="step-pills" aria-label="Steps">
+          {STEPS.map((name, i) => {
+            const step = (i + 1) as Draft['step']
+            return (
+              <button
+                key={name}
+                type="button"
+                aria-current={draft.step === step ? 'step' : undefined}
+                onClick={() => edit({ step })}
+              >
+                {step} · {name}
+              </button>
+            )
+          })}
+        </nav>
+      </div>
+
+      {draft.step === 1 && <Review data={data} draft={draft} edit={edit} />}
+      {draft.step === 2 && <Prompt data={data} draft={draft} edit={edit} />}
+      {draft.step === 3 && (
+        <Plan data={data} draft={draft} edit={edit} error={error} saving={saving} onDone={save} />
+      )}
+    </>
+  )
+}
+
+export default function WeekPage() {
+  const [data, setData] = useState<WeekData | null>(null)
+  const [redirect, setRedirect] = useState('')
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    let stale = false
+    loadWeek()
+      .then((result) => {
+        if (stale) return
+        if (typeof result === 'string') setRedirect(result)
+        else setData(result)
+      })
+      .catch((err) => {
+        console.error(err)
+        if (!stale) setFailed(true)
+      })
+    return () => {
+      stale = true
+    }
+  }, [])
+
+  if (redirect) return <Navigate to={redirect} replace />
+
+  return (
+    <main className="home entry-page">
+      <Link className="back-link" to="/">← Back to profile</Link>
+      {failed && (
+        <p className="entry-error" role="alert">We couldn't load this page. Refresh to try again.</p>
+      )}
+      {data?.postedId && (
+        <section className="card week-single">
+          <h1>You've already posted {weekLabel(data.sunday)}</h1>
+          <p className="muted">You can review it and plan the next one from Sunday.</p>
+          <p><Link className="posted-link" to={`/entry/${data.postedId}`}>Open this week →</Link></p>
+        </section>
+      )}
+      {data && !data.postedId && <WeekForm data={data} />}
+    </main>
+  )
+}

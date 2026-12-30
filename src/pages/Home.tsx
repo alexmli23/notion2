@@ -33,6 +33,7 @@ type Friendship = {
   addressee_id: string
   status: 'pending' | 'accepted'
   requester: Person
+  addressee: Person
 }
 type HomeData = {
   profile: Profile
@@ -91,7 +92,8 @@ async function loadHome(): Promise<HomeData | string> {
       .from('friendships')
       .select(
         `requester_id, addressee_id, status,
-         requester:profiles!friendships_requester_id_fkey(username, display_name, avatar_url)`,
+         requester:profiles!friendships_requester_id_fkey(username, display_name, avatar_url),
+         addressee:profiles!friendships_addressee_id_fkey(username, display_name, avatar_url)`,
       ),
   ])
   const failed = chapters.error || entries.error || friendEntries.error || friendships.error
@@ -237,6 +239,17 @@ export default function Home() {
     }
   }, [reloads])
 
+  // Picks up new friend requests and posts when you come back to the tab
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && marking.current.size === 0) {
+        setReloads((n) => n + 1)
+      }
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [])
+
   async function answerRequest(requesterId: string, accept: boolean) {
     if (!data) return
     setError('')
@@ -291,6 +304,8 @@ export default function Home() {
   const requests = friendships.filter(
     (f) => f.status === 'pending' && f.addressee_id === profile.id,
   )
+
+  const sent = friendships.filter((f) => f.status === 'pending' && f.requester_id === profile.id)
 
   const chapter = chapters.find((c) => c.start_date <= today && c.end_date >= today)
   const chapterWeek = chapter ? weeksBetween(chapter.start_date, sunday) + 1 : 0
@@ -398,6 +413,12 @@ export default function Home() {
                 ))}
               </ul>
             </div>
+          )}
+
+          {sent.length > 0 && (
+            <p className="muted friends-none">
+              Waiting for {sent.map((f) => `@${f.addressee.username}`).join(', ')} to accept.
+            </p>
           )}
 
           <InviteLink username={profile.username} />

@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { invitePath } from '../lib/invites'
 
 export default function InviteLink({ username }: { username: string }) {
   const [copied, setCopied] = useState(false)
-  const link = `${window.location.origin}/invite/${username}`
+  const link = window.location.origin + invitePath(username)
 
   async function copy() {
     try {

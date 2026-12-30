@@ -2,27 +2,28 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { supabase } from '../lib/supabase'
 import { SECTIONS } from '../lib/entries'
+import { answerInvite, forgetInvite, savedInvite } from '../lib/invites'
 import { STEP_PATHS, dayOfWeek, todayIn, useOnboarding } from '../lib/onboarding'
-import { INVITE_KEY } from './Invite'
 import OnboardingLayout from './OnboardingLayout'
 
 type SectionId = (typeof SECTIONS)[number]['id']
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
-// Sends the inviter a friend request. Never blocks someone from finishing.
-async function requestInviter(ownId: string) {
-  const inviter = localStorage.getItem(INVITE_KEY)
-  if (!inviter) return
-  localStorage.removeItem(INVITE_KEY)
-  const { data } = await supabase
-    .from('profiles')
-    .select('id')
-    .eq('username', inviter)
-    .maybeSingle()
-  if (data && data.id !== ownId) {
-    const { error } = await supabase.from('friendships').insert({ addressee_id: data.id })
-    if (error) console.error(error)
+// Asks the person who sent the invite to be friends. Never blocks someone from finishing:
+// if it fails, the last step offers the link again.
+async function requestInviter(ownId: string): Promise<{ inviter: string; sent: boolean } | null> {
+  const { data } = await supabase.auth.getUser()
+  // The account remembers the invite too, for when the email link opens in another browser
+  const inviter = savedInvite() || String(data.user?.user_metadata.invited_by ?? '')
+  if (!inviter) return null
+  try {
+    const state = await answerInvite(ownId, inviter)
+    forgetInvite()
+    return state === 'sent' || state === 'friends' ? { inviter, sent: true } : null
+  } catch (err) {
+    console.error(err)
+    return { inviter, sent: false }
   }
 }
 
@@ -71,8 +72,8 @@ export default function FirstWeek() {
       setSaving(false)
       return
     }
-    await requestInviter(profile.id)
-    navigate('/onboarding/invite', { replace: true })
+    const invite = await requestInviter(profile.id)
+    navigate('/onboarding/invite', { replace: true, state: invite })
   }
 
   return (

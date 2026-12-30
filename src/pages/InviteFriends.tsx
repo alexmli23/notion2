@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { supabase } from '../lib/supabase'
+import { invitePath } from '../lib/invites'
 import { STEP_PATHS } from '../lib/onboarding'
 import InviteLink from './InviteLink'
 import OnboardingLayout from './OnboardingLayout'
@@ -9,6 +10,7 @@ import OnboardingLayout from './OnboardingLayout'
 // so this sits outside OnboardingGate and leaving early loses nothing.
 export default function InviteFriends() {
   const navigate = useNavigate()
+  const invite = useLocation().state as { inviter: string; sent: boolean } | null
   const [username, setUsername] = useState('')
   const [redirect, setRedirect] = useState('')
 
@@ -47,7 +49,14 @@ export default function InviteFriends() {
       <p className="all-set">
         <strong>You're all set.</strong>
         Your first week is planned. Come back next week to review it and plan the next one.
+        {invite?.sent && ` We asked @${invite.inviter} to be friends.`}
       </p>
+      {invite && !invite.sent && (
+        <p className="onboarding-text invite-error" role="alert">
+          We couldn't send @{invite.inviter} a friend request.{' '}
+          <Link to={invitePath(invite.inviter)}>Try again</Link>
+        </p>
+      )}
       <div className="onboarding-actions">
         <div className="onboarding-next">
           <button type="button" onClick={() => navigate('/', { replace: true })}>

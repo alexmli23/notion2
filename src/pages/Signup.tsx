@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { supabase } from '../lib/supabase'
+import { savedInvite } from '../lib/invites'
 import OnboardingLayout from './OnboardingLayout'
 
 const NEXT_STEP = '/onboarding/how-it-works'
@@ -98,6 +99,7 @@ export default function Signup() {
           // The database trigger copies these onto the new profile row
           data: {
             username,
+            invited_by: savedInvite() || undefined, // read by FirstWeek, not the trigger
             time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           },
           emailRedirectTo: window.location.origin + NEXT_STEP,

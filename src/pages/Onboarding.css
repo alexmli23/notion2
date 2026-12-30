@@ -216,3 +216,8 @@
 .all-set { margin-top: 18px; padding: 16px 18px; border-radius: 14px; background: var(--good-soft); color: var(--good-text); }
 .all-set strong { display: block; }
 .muted-text { color: var(--ink-muted); }
+
+/* Invite links */
+.onboarding .button-link { padding: 10px 24px; border-radius: 22px; background: var(--accent); color: #fff; font-size: 15px; font-weight: 650; }
+.onboarding .button-link:hover { text-decoration: none; filter: brightness(0.94); }
+.invite-error { margin-top: 16px; }

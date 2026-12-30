@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { supabase } from '../lib/supabase'
+import { invitePath, savedInvite } from '../lib/invites'
 import { getStartPath } from '../lib/onboarding'
 import ThemeToggle from './ThemeToggle'
 import './Login.css'
@@ -25,7 +26,9 @@ export default function Login() {
       setError(error.message)
       return
     }
-    navigate(await getStartPath(data.user.id))
+    const start = await getStartPath(data.user.id)
+    const inviter = savedInvite()
+    navigate(start === '/' && inviter ? invitePath(inviter) : start)
   }
 
   return (

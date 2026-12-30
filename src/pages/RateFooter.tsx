@@ -14,9 +14,9 @@ export default function RateFooter({ results }: Props) {
   return (
     <div className="rate-footer">
       <div>
-        <strong className={low ? 'low-rate' : undefined}>
-          {done}/{total} completed · {rate}%
-        </strong>
+        <span className={low ? 'rate-big low-rate' : 'rate-big'}>
+          <strong>{done}/{total}</strong> <b>completed · {rate}%</b>
+        </span>
         <span>{left === 0 ? 'All marked' : `${left} left to mark`}</span>
       </div>
       <div className="rate-bar" aria-hidden="true">

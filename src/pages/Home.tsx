@@ -1,29 +1,31 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Link, Navigate } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { supabase } from '../lib/supabase'
 import {
   ENTRY_COLUMNS,
-  nameOf,
+  listedRate,
   rateLevel,
-  rateOf,
   type Entry,
+  type Goal,
   type Person,
 } from '../lib/entries'
 import { STEP_PATHS, toSunday, todayIn } from '../lib/onboarding'
-import { formatDate, weekLabel, weeksBetween } from '../lib/weeks'
+import { saveResult } from '../lib/results'
+import { weekText } from '../lib/share'
+import { markInDraft, weekDraftKey } from '../lib/weekDraft'
+import { formatDate, weeksBetween } from '../lib/weeks'
 import Avatar from './Avatar'
+import CopyWeek from './CopyWeek'
 import FriendEntry from './FriendEntry'
-import StatsChart, { type Point } from './StatsChart'
+import InviteLink from './InviteLink'
+import TopCard from './TopCard'
+import { CheckIcon, CopyIcon, CrossIcon, PencilIcon } from './icons'
 import './Home.css'
-
-const MAX_CHART_WEEKS = 12
+import './Entry.css'
 
 type Profile = Person & {
   id: string
-  bio: string | null
-  location: string | null
   time_zone: string
-  created_at: string
 }
 type Chapter = { id: string; name: string; start_date: string; end_date: string }
 type Friendship = {
@@ -52,7 +54,7 @@ async function loadHome(): Promise<HomeData | string> {
   const { data: me, error: profileError } = await supabase
     .from('profiles')
     .select(
-      'id, username, display_name, avatar_url, bio, location, time_zone, created_at, onboarding_step',
+      'id, username, display_name, avatar_url, time_zone, onboarding_step',
     )
     .eq('id', userId)
     .maybeSingle()
@@ -106,144 +108,104 @@ async function loadHome(): Promise<HomeData | string> {
   }
 }
 
-function Icon({ children }: { children: ReactNode }) {
-  return <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">{children}</svg>
-}
-
-const CalendarIcon = () => (
-  <Icon><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 2v5M16 2v5" /></Icon>
-)
-const BookIcon = () => (
-  <Icon><path d="M12 6v14M12 6C10 4.500 7 4 3 4v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2z" /></Icon>
-)
-const CapIcon = () => (
-  <Icon><path d="M12 4 2 9l10 5 10-5zM6 11.500V16c2 2.500 10 2.500 12 0v-4.500M22 9v6" /></Icon>
-)
-const PinIcon = () => (
-  <Icon><path d="M12 22s7-7 7-12a7 7 0 1 0-14 0c0 5 7 12 7 12z" /><circle cx="12" cy="10" r="2.500" /></Icon>
-)
-
-function InviteLink({ username }: { username: string }) {
+function CopyIconButton({ entry }: { entry: Entry }) {
   const [copied, setCopied] = useState(false)
-  const link = `${window.location.origin}/invite/${username}`
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(link)
+      await navigator.clipboard.writeText(weekText(entry, { results: true }))
       setCopied(true)
-    } catch {
-      setCopied(false) // the link is on screen, so it can still be copied by hand
+      setTimeout(() => setCopied(false), 1500)
+    } catch (err) {
+      console.error(err) // the entry's own page can show the text to copy by hand
     }
   }
 
   return (
-    <div className="invite">
-      <span className="muted">{link}</span>
-      <button type="button" className="outline" onClick={copy}>
-        {copied ? 'Copied' : 'Copy invite link'}
-      </button>
-    </div>
+    <button
+      type="button"
+      aria-label={copied ? `Copied ${entry.title}` : `Copy ${entry.title}`}
+      title={copied ? 'Copied' : 'Copy week'}
+      onClick={copy}
+    >
+      {copied ? <CheckIcon /> : <CopyIcon />}
+    </button>
   )
 }
 
-function Log({ entries, chapters }: { entries: Entry[]; chapters: Chapter[] }) {
+type LogProps = { entries: Entry[]; chapters: Chapter[]; posted: boolean }
+
+function Log({ entries, chapters, posted }: LogProps) {
+  const navigate = useNavigate()
   const [chapterId, setChapterId] = useState('all')
-  const [showDate, setShowDate] = useState(false)
   const visible = entries.filter((e) => chapterId === 'all' || e.chapter?.id === chapterId)
+  const hasChapters = chapters.length > 0
 
   return (
     <section className="card">
       <div className="log-title">
         <h2>Log</h2>
-        <Link className="add-button" to="/week/new">+ Add</Link>
-      </div>
-
-      <div className="log-filters">
-        <label htmlFor="chapter-filter">Chapter</label>
-        <select id="chapter-filter" value={chapterId} onChange={(e) => setChapterId(e.target.value)}>
-          <option value="all">All</option>
-          {chapters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-        <label>
-          <input type="checkbox" checked={showDate} onChange={(e) => setShowDate(e.target.checked)} />
-          Show date
-        </label>
-        <span>{visible.length} {visible.length === 1 ? 'entry' : 'entries'}</span>
+        {posted && <span className="badge">This week posted</span>}
+        {hasChapters && (
+          <label className="log-filter">
+            Chapter
+            <select value={chapterId} onChange={(e) => setChapterId(e.target.value)}>
+              <option value="all">All</option>
+              {chapters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+        )}
       </div>
 
       <div className="log-table">
         <table>
           <thead>
-            <tr><th>Entry</th><th>Chapter</th><th>Week</th><th className="rate-cell">✓ Rate</th></tr>
+            <tr>
+              <th>Entry</th>
+              {hasChapters && <th className="log-chapter">Chapter</th>}
+              <th>Week</th>
+              <th className="rate-cell">✓ Rate</th>
+              <th><span className="sr-only">Actions</span></th>
+            </tr>
           </thead>
           <tbody>
             {visible.map((entry) => {
-              const rate = rateOf(entry)
+              const rate = listedRate(entry, entries[0]?.id)
+              const isThisWeek = posted && entry.id === entries[0].id
               return (
-                <tr key={entry.id}>
-                  <td>
-                    <Link className="log-entry" to={`/entry/${entry.id}`}>{entry.title}</Link>
-                    {showDate && (
-                      <span className="log-date">
-                        Posted {new Date(entry.posted_at).toLocaleDateString('en-US', {
-                          month: 'short', day: 'numeric', year: 'numeric',
-                        })}
-                      </span>
-                    )}
-                  </td>
-                  <td className="muted">{entry.chapter?.name ?? 'No chapter'}</td>
-                  <td className="log-week">
-                    <strong>{formatDate(entry.week_start)}</strong>{' '}
-                    <span className="muted">{weekLabel(entry.week_start)}</span>
-                  </td>
+                <tr
+                  key={entry.id}
+                  className="log-row"
+                  onClick={(e) => {
+                    // The title link covers keyboards; its clicks and the buttons' are their own
+                    if (!(e.target as Element).closest('a, button')) navigate(`/entry/${entry.id}`)
+                  }}
+                >
+                  <td><Link className="log-entry" to={`/entry/${entry.id}`}>{entry.title}</Link></td>
+                  {hasChapters && <td className="log-chapter">{entry.chapter?.name ?? '–'}</td>}
+                  <td className="log-week"><strong>{formatDate(entry.week_start)}</strong></td>
                   <td className="rate-cell">
-                    {rate === null
-                      ? <span className="muted">Not reviewed</span>
-                      : <span className={`rate ${rateLevel(rate)}`}>{rate}%</span>}
+                    {isThisWeek
+                      ? <span className="badge quiet">This week</span>
+                      : rate === null
+                        ? <span className="badge quiet">To review</span>
+                        : <span className={`rate ${rateLevel(rate)}`}>{rate}%</span>}
+                  </td>
+                  <td className="log-actions">
+                    <Link to={`/entry/${entry.id}?edit`} aria-label={`Edit ${entry.title}`} title="Edit">
+                      <PencilIcon />
+                    </Link>
+                    <CopyIconButton entry={entry} />
                   </td>
                 </tr>
               )
             })}
             {visible.length === 0 && (
-              <tr><td colSpan={4} className="muted">No entries here yet.</td></tr>
+              <tr><td colSpan={5} className="muted">No entries here yet.</td></tr>
             )}
           </tbody>
         </table>
       </div>
-    </section>
-  )
-}
-
-function Stats({ entries }: { entries: Entry[] }) {
-  const points: Point[] = entries
-    .flatMap((entry) => {
-      const rate = rateOf(entry)
-      return rate === null
-        ? []
-        : [{ week: entry.week_start, rate, chapter: entry.chapter?.name ?? 'No chapter' }]
-    })
-    .slice(0, MAX_CHART_WEEKS)
-    .reverse()
-  const latest = points[points.length - 1]
-
-  return (
-    <section className="card stats">
-      <div className="stats-head">
-        <h2>Stats <span>· Goal completion rate</span></h2>
-        {latest && (
-          <dl>
-            <div><dt>Chapter</dt><dd>{latest.chapter}</dd></div>
-            <div>
-              <dt>Average</dt>
-              <dd>{Math.round(points.reduce((sum, p) => sum + p.rate, 0) / points.length)}%</dd>
-            </div>
-            <div><dt>Latest</dt><dd>{latest.rate}%</dd></div>
-          </dl>
-        )}
-      </div>
-      {latest
-        ? <StatsChart points={points} />
-        : <p className="muted">Your chart starts once you've reviewed your first week.</p>}
     </section>
   )
 }
@@ -253,6 +215,9 @@ export default function Home() {
   const [redirect, setRedirect] = useState('')
   const [error, setError] = useState('')
   const [reloads, setReloads] = useState(0)
+  const location = useLocation()
+  const navigate = useNavigate()
+  const marking = useRef(new Set<string>())
   const [openEntry, setOpenEntry] = useState<Entry | null>(null)
 
   useEffect(() => {
@@ -286,9 +251,33 @@ export default function Home() {
     else setReloads((n) => n + 1)
   }
 
-  async function logOut() {
-    await supabase.auth.signOut({ scope: 'local' })
-    setRedirect('/login')
+  function showResult(goalId: string, result: Goal['result']) {
+    setData((d) =>
+      d && {
+        ...d,
+        entries: d.entries.map((entry) => ({
+          ...entry,
+          goals: entry.goals.map((g) => (g.id === goalId ? { ...g, result } : g)),
+        })),
+      },
+    )
+  }
+
+  // Shows the new mark right away, and puts the old one back if saving fails
+  async function mark(goalId: string, completed: boolean | null) {
+    const goal = data?.entries.flatMap((entry) => entry.goals).find((g) => g.id === goalId)
+    if (!data || !goal || marking.current.has(goalId)) return
+    marking.current.add(goalId)
+    setError('')
+    showResult(goalId, completed === null ? null : { completed })
+    const failed = await saveResult(goalId, completed)
+    if (failed) {
+      showResult(goalId, goal.result)
+      setError(`We couldn't save that. ${failed.message}`)
+    } else {
+      markInDraft(weekDraftKey(data.profile.id, data.sunday), goalId, completed)
+    }
+    marking.current.delete(goalId)
   }
 
   if (redirect) return <Navigate to={redirect} replace />
@@ -296,6 +285,8 @@ export default function Home() {
 
   const { profile, today, sunday, chapters, entries, friendEntries, friendships } = data
   const posted = entries.some((entry) => entry.week_start === sunday)
+  const latest = entries[0] as Entry | undefined
+  const justSaved = posted && Boolean(location.state?.weekSaved)
   const hasFriends = friendships.some((f) => f.status === 'accepted')
   const requests = friendships.filter(
     (f) => f.status === 'pending' && f.addressee_id === profile.id,
@@ -305,67 +296,70 @@ export default function Home() {
   const chapterWeek = chapter ? weeksBetween(chapter.start_date, sunday) + 1 : 0
   const chapterLength = chapter ? weeksBetween(chapter.start_date, toSunday(chapter.end_date)) + 1 : 0
 
-  let friendsNote = 'Unlocked because you posted your week · goals and prompt answers only'
-  if (!hasFriends) friendsNote = 'No friends yet. Send someone your invite link.'
-  else if (!posted) friendsNote = 'Locked until you post your week.'
-  else if (friendEntries.length === 0) friendsNote = 'None of your friends have posted this week yet.'
-
   return (
     <div className="home">
       <header className="topbar">
         <h1>
           {formatDate(today, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
         </h1>
-        <span className="pill">
-          <CalendarIcon />
-          <span><strong>{weekLabel(sunday)}</strong> · {sunday.slice(0, 4)}</span>
+        <span className="muted">
+          {chapter ? `${chapter.name} · week ${chapterWeek} of ${chapterLength}` : 'No chapter right now'}
         </span>
-        {chapter && (
-          <span className="pill chapter-pill">
-            <BookIcon />
-            <span>
-              <strong>{chapter.name}</strong> · Week {chapterWeek} of {chapterLength} ·{' '}
-              {chapterLength - chapterWeek} left
-            </span>
-          </span>
-        )}
-        <nav>
-          <Link to="/about">About</Link>
-          <button type="button" className="link-button" onClick={logOut}>Log out</button>
-        </nav>
+        {chapter
+          ? <Link className="see-all" to="/chapter">Chapter goals →</Link>
+          : <Link className="see-all" to="/chapter/new">Start a chapter →</Link>}
       </header>
 
       {error && <p className="home-error" role="alert">{error}</p>}
 
-      <div className="home-grid">
-        <aside className="profile">
-          {profile.avatar_url ? (
-            <img className="profile-photo" src={profile.avatar_url} alt="Your photo" />
-          ) : (
-            <svg className="profile-photo" viewBox="0 0 78 78" aria-hidden="true">
-              <path d="M32 29v8M45 29v8M27 43c5 11 19 11 24 0" />
-            </svg>
-          )}
-          <h2>{nameOf(profile)}</h2>
-          <ul>
-            {profile.bio && <li><CapIcon />{profile.bio}</li>}
-            {profile.location && <li className="pin"><PinIcon />{profile.location}</li>}
-            <li><CalendarIcon />User since {new Date(profile.created_at).getFullYear()}</li>
-          </ul>
-          <Link className="chapter-goals" to="/chapter">
-            Chapter goals <span aria-hidden="true">→</span>
-          </Link>
-        </aside>
+      {justSaved && latest && (
+        <section className="saved-banner" role="status">
+          <span>
+            <strong>Week saved ✓</strong> “{latest.title}” is posted. Take your goals with you for the
+            week.
+          </span>
+          <CopyWeek entry={latest} textLabel="Copy your goals" results={false} />
+          <button
+            type="button"
+            className="banner-close"
+            aria-label="Dismiss"
+            onClick={() => navigate('/', { replace: true, state: null })}
+          >
+            <CrossIcon />
+          </button>
+        </section>
+      )}
 
-        <Log entries={entries} chapters={chapters} />
+      <div className="home-grid">
+        <TopCard entry={latest} posted={posted} today={today} onMark={mark} />
+
+        <Log entries={entries} chapters={chapters} posted={posted} />
 
         <section className="card">
-          <h2>Friends this week</h2>
-          <p className="muted">{friendsNote}</p>
-          {friendEntries.length > 0 && <Link className="see-all" to="/friends">See all →</Link>}
+          <div className="friends-head">
+            <h2>Friends this week</h2>
+            <span className="muted">
+              {posted ? 'Goals and prompt answers only' : 'Locked until you post your week'}
+            </span>
+          </div>
+
+          {!posted && (
+            <div className="friends-lock">
+              <div className="lock-blur" aria-hidden="true"><span /><span /><span /><span /></div>
+              <strong>Post your week to see what your friends are up to.</strong>
+              <Link className="add-button" to="/week/new">Start this week's entry →</Link>
+            </div>
+          )}
+          {posted && friendEntries.length === 0 && (
+            <p className="muted friends-none">
+              {hasFriends
+                ? 'None of your friends have posted this week yet.'
+                : 'No friends yet. Send someone your invite link.'}
+            </p>
+          )}
 
           <ul className="friends">
-            {friendEntries.slice(0, 4).map((entry) => (
+            {friendEntries.map((entry) => (
               <li key={entry.id}>
                 <button type="button" onClick={() => setOpenEntry(entry)}>
                   <Avatar person={entry.author} />
@@ -408,8 +402,6 @@ export default function Home() {
 
           <InviteLink username={profile.username} />
         </section>
-
-        <Stats entries={entries} />
       </div>
 
       {openEntry && (

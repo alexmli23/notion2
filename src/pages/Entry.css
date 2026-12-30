@@ -1,10 +1,9 @@
 /* Used with Home.css, which sets the colors and shared card and button styles */
 
-.entry-page { padding-top: 40px; }
-.entry-page > * { max-width: 980px; margin-inline: auto !important; }
+.entry-page > * { max-width: 1320px; margin-inline: auto !important; }
 
 .home .section-label {
-  color: #3c3c37;
+  color: var(--ink);
   font-family: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -15,7 +14,7 @@
 .home .entry-error { margin: 12px 0; font-weight: 600; }
 
 /* Header */
-.home .back-link { display: block; color: var(--blue); font-weight: 600; text-decoration: none; }
+.home .back-link { display: block; color: var(--accent-text); font-weight: 600; text-decoration: none; }
 .home .back-link:hover { text-decoration: underline; }
 
 .entry-top {
@@ -30,12 +29,12 @@
 .entry-title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .home .entry-title h1 { font-size: 30px; }
 .home .entry-meta { margin-top: 6px; color: var(--ink-muted); }
-.entry-meta a { color: var(--blue); text-decoration: none; }
+.entry-meta a { color: var(--accent-text); text-decoration: none; }
 .entry-meta a:hover { text-decoration: underline; }
 
 .entry-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .home .entry-buttons :is(a, button) { font-weight: 600; text-decoration: none; }
-.no-next { padding: 7px 12px; border: 1px dashed #d5d4cb; border-radius: 8px; color: #73736c; }
+.no-next { padding: 7px 12px; border: 1px dashed var(--line); border-radius: 8px; color: var(--ink-muted); }
 
 /* Layout */
 .entry-grid {
@@ -46,8 +45,7 @@
 }
 
 .entry-side { display: grid; gap: 16px; min-width: 0; }
-.entry-page .card { padding: 18px; }
-.home.entry-page .card h2 { font-size: 18px; }
+.home.entry-page .card h2 { font-size: 20px; }
 
 .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin-bottom: 10px; }
 .card-head > span { color: var(--ink-muted); font-size: 12px; }
@@ -61,15 +59,13 @@
   align-items: center;
   gap: 9px;
   margin-top: 5px;
-  padding: 6px 11px;
+  padding: 7px 12px;
   border: 1px solid var(--line-soft);
-  border-radius: 8px;
+  border-radius: 10px;
 }
 
-.goal.done { border-color: #b5d9c0; background: #e6f2e9; color: #1f4d2f; }
-.goal.missed { border-color: #edbdb8; background: #f9e7e5; color: #7c1c17; }
 .goal-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.goal-steps { flex: none; color: #55554f; font-size: 12px; font-weight: 600; }
+.goal-steps { flex: none; color: var(--ink-muted); font-size: 12px; font-weight: 600; }
 
 .home .goal-mark {
   position: relative;
@@ -79,8 +75,9 @@
   width: 20px;
   height: 20px;
   padding: 0;
-  border: 1.5px solid #8f8e84;
-  border-radius: 5px;
+  border: 1.5px solid var(--line);
+  border-radius: 6px;
+  color: #fff;
   background: var(--card);
 }
 
@@ -92,8 +89,8 @@
 .step input { flex: none; width: 14px; height: 14px; margin: 0; }
 .step :is(s, span) { min-width: 0; overflow-wrap: anywhere; }
 
-.home .goal.done .goal-mark { border-color: #3b7a52; background: #3b7a52; }
-.home .goal.missed .goal-mark { border-color: #b03f33; background: #b03f33; }
+.home .goal.done .goal-mark { border-color: var(--good); background: var(--good); }
+.home .goal.missed .goal-mark { border-color: var(--bad); background: var(--bad); }
 
 .steps { margin: 4px 0 10px 20px !important; padding-left: 12px !important; border-left: 2px solid var(--line-soft); }
 .steps li { padding: 2px 0; overflow-wrap: anywhere; }
@@ -103,12 +100,11 @@
 
 /* Completion footer */
 .rate-footer { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
-.rate-footer > div:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
-.rate-footer div > span { color: var(--ink-muted); }
-.rate-footer .low-rate { color: #a02c25; }
+.rate-footer > div:first-child { align-items: baseline; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.rate-footer div > span:not(.rate-big) { color: var(--ink-muted); }
 .rate-bar { display: flex; height: 6px; margin-top: 8px; overflow: hidden; border-radius: 3px; background: var(--line-soft); }
-.rate-bar .bar-done { background: #3b7a52; }
-.rate-bar .bar-missed { background: #b03f33; }
+.rate-bar .bar-done { background: var(--good); }
+.rate-bar .bar-missed { background: var(--bad); }
 
 /* ⓘ tooltips */
 .info { position: relative; display: inline-block; }
@@ -117,7 +113,7 @@
   width: 16px;
   height: 16px;
   padding: 0;
-  border: 1px solid #8f8e84;
+  border: 1px solid var(--line);
   border-radius: 50%;
   background: none;
   color: var(--ink-muted);
@@ -132,11 +128,11 @@
   left: -8px;
   visibility: hidden;
   width: max-content;
-  max-width: 220px;
+  max-width: 280px;
   padding: 8px 10px;
   border-radius: 8px;
   background: var(--ink);
-  color: #fff;
+  color: var(--page);
   font: 400 13px/1.4 Inter, system-ui, sans-serif;
   letter-spacing: 0;
   text-transform: none;
@@ -147,12 +143,12 @@
 /* Side column */
 .reflection { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
 
-.prompt-card { padding: 18px; border-radius: 16px; background: var(--blue-soft); overflow-wrap: anywhere; }
-.home .prompt-card .section-label { color: #1f3c96; font-size: 12px !important; }
-.home .prompt-question { margin-bottom: 8px; color: #41507e; }
+.prompt-card { padding: 18px; border-radius: 20px; background: var(--accent-soft); overflow-wrap: anywhere; }
+.home .prompt-card .section-label { color: var(--accent-text); font-size: 12px !important; }
+.home .prompt-question { margin-bottom: 8px; color: light-dark(#4a4470, #b9b4dc); }
 
 .home .kudos-line { display: flex; gap: 8px; margin-top: 8px; }
-.heart { color: #b03f33; }
+.heart { color: var(--bad); }
 .friend-comment { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--page); overflow-wrap: anywhere; }
 .friend-comment p:first-child, .home .card-note { color: var(--ink-muted); font-size: 12px; }
 .home :is(.friends-empty, .card-note) { margin-top: 10px; }
@@ -161,39 +157,95 @@
 .entry-page :is(input:not([type='checkbox']), textarea), .thread input {
   width: 100%;
   min-width: 0;
-  padding: 7px 10px;
-  border: 1px solid #cfcec5;
-  border-radius: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
   background: var(--card);
   color: var(--ink);
   font: inherit;
 }
 
 .entry-page textarea { display: block; line-height: 1.6; resize: vertical; }
-.home textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.entry-name { flex: 1; max-width: 420px; }
-.entry-name label { color: var(--ink-muted); }
-.home .entry-name input { font-family: var(--font-display); font-size: 22px; font-weight: 600; }
+.home textarea:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.home #entry-name { margin-bottom: 16px; font-weight: 650; }
 
 .goal-edit { display: flex; gap: 6px; margin-top: 6px; }
 
 .mark {
   flex: none;
-  width: 36px;
-  border: 1px solid #cfcec5;
-  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
   background: var(--card);
   color: var(--ink-muted);
 }
 
 .mark:hover { border-color: var(--ink); }
-.mark.yes[aria-pressed='true'] { border-color: #3b7a52; background: #3b7a52; color: #fff; }
-.mark.no[aria-pressed='true'] { border-color: #b03f33; background: #b03f33; color: #fff; }
+.mark.yes[aria-pressed='true'] { border-color: var(--good); background: var(--good); color: #fff; }
+.mark.no[aria-pressed='true'] { border-color: var(--bad); background: var(--bad); color: #fff; }
 
 .step-edit { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
 .step-edit input[type='checkbox'] { flex: none; width: 16px; height: 16px; margin: 0; }
 .steps .link-button { flex: none; font-size: 13px; }
 .home button:disabled { opacity: 0.6; cursor: default; }
+
+.save-status { color: var(--ink-muted); }
+.entry-page > .copy-week { margin-bottom: 16px !important; }
+
+.rate-big { color: var(--good-text); }
+.home .rate-big strong { font-size: 26px; font-weight: 750; letter-spacing: -0.03em; }
+.home .rate-big.low-rate { color: var(--bad-text); }
+.home .goal-note small { color: var(--ink-muted); }
+.home .goal-note { border-left: 2px solid var(--line-soft); padding-left: 12px; margin-left: 20px; color: var(--ink); }
+.neighbors { display: flex; justify-content: space-between; gap: 12px; margin-top: 20px !important; }
+.neighbors a { color: var(--accent-text); font-weight: 650; text-decoration: none; }
+.friend-foot { margin-top: 16px !important; padding-top: 12px !important; border-top: 1px solid var(--line-soft); color: var(--ink-muted); font-size: 13px; }
+
+/* About */
+.home.about > * { max-width: 1000px; margin-inline: auto; }
+.about-hero { padding: 48px 44px; border-radius: 24px; background: var(--accent-deep); color: #e6ede8; font-size: 17px; }
+.home .about-hero h1 { max-width: 800px; margin: 12px 0; color: #fff; font-size: 36px; line-height: 1.2; }
+.home .about-hero p { max-width: 780px; margin-top: 10px; }
+.home .about-hero .faint { color: #b5c4bb; }
+.home .about-hero .section-label { color: #b5c4bb; }
+.home.about > h2 { margin-block: 32px 14px; font-size: 27px; }
+.home.about > h2 + p { margin-bottom: 14px; font-size: 17px; }
+.about-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.about-cards.sand .card { background: var(--sand); }
+.home .about-cards h3 { margin-bottom: 8px; font-size: 16px; line-height: 1.45; letter-spacing: -0.01em; }
+.home .about-cards .section-label { margin-bottom: 8px; font-size: 12px; letter-spacing: 0.06em; }
+.home.about > .about-point { margin-top: 14px; }
+.home .about-point strong { display: block; margin-top: 10px; font-size: 20px; letter-spacing: -0.02em; }
+.home.about > .about-end { margin-top: 14px; padding: 24px 26px; border-radius: 20px; background: var(--accent-deep); color: #fff; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
+
+/* Chapter */
+.home .entry-top h1 { font-size: 32px; }
+.chapter-progress { width: min(520px, 100%); height: 6px; margin-top: 10px; overflow: hidden; border-radius: 3px; background: var(--sand); }
+.chapter-progress span { display: block; height: 100%; background: var(--accent); }
+.chapter-goal .status-name { color: var(--ink-muted); font-size: 13px; font-weight: 650; }
+.mark.half[aria-pressed='true'] { border-color: #f5c542; background: #f5c542; color: #1c1b18; }
+.home .trash { flex: none; padding: 4px; border: 0; background: none; color: var(--ink-muted); }
+.home .trash:hover { color: var(--bad); }
+.chapter-add { display: flex; gap: 6px; margin-top: 6px; }
+.stat-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 16px; }
+.stat-pair div { padding: 12px; border-radius: 12px; background: var(--page); color: var(--ink-muted); }
+.home .stat-pair strong { display: block; color: var(--ink); font-size: 26px; font-weight: 750; letter-spacing: -0.03em; }
+.chapter-select select { padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); }
+.chapter-weeks { margin-top: 8px !important; }
+.chapter-weeks a { display: flex; align-items: center; gap: 12px; padding: 7px 10px; border-radius: 10px; color: var(--ink); text-decoration: none; }
+.chapter-weeks a:hover { background: var(--page); }
+.chapter-weeks b { min-width: 48px; color: var(--ink-muted); font-size: 14px; font-weight: 650; }
+.chapter-weeks a > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.new-chapter { display: grid; gap: 14px; }
+.home.entry-page .new-chapter { max-width: 680px; padding: 30px; }
+.new-chapter .dates { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.new-chapter label { font-size: 14px; font-weight: 600; }
+.new-chapter input { margin-top: 6px; font-weight: 400; }
+.new-chapter .accept { justify-self: start; }
 
 /* Friend's week pop-up */
 .friend-head {
@@ -229,8 +281,8 @@
   font-weight: 600;
 }
 
-.home :is(.reactions button, .friend-close):hover { background: rgb(0 0 0 / 0.06); color: var(--ink); }
-.home .reactions .given { color: #b03f33; }
+.home :is(.reactions button, .friend-close):hover { background: var(--hover); color: var(--ink); }
+.home .reactions .given { color: var(--bad); }
 .reactions .given .icon { fill: currentColor; }
 
 .thread { margin: 4px 0 10px; padding: 10px; border-radius: 10px; background: var(--page); }

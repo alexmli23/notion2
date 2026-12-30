@@ -70,6 +70,10 @@ export default function FirstChapter() {
 
   return (
     <OnboardingLayout step={4} title="Start your first chapter">
+      <p className="onboarding-text">
+        A chapter is a stretch of time you're working through, like a semester, a training block or a
+        season at work. Your weeks live inside it. You can skip this and set it up later.
+      </p>
       <form
         noValidate
         onSubmit={(e) => {
@@ -81,6 +85,7 @@ export default function FirstChapter() {
           <label htmlFor="chapter-name">Chapter name</label>
           <input
             id="chapter-name"
+            placeholder="e.g. Spring semester"
             maxLength={80}
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -89,7 +94,7 @@ export default function FirstChapter() {
 
         <div className="onboarding-dates">
           <div className="onboarding-field">
-            <label htmlFor="start">Start date</label>
+            <label htmlFor="start">Starts</label>
             <input
               id="start"
               type="date"
@@ -99,7 +104,7 @@ export default function FirstChapter() {
             />
           </div>
           <div className="onboarding-field">
-            <label htmlFor="end">End date</label>
+            <label htmlFor="end">Ends</label>
             <input
               id="end"
               type="date"

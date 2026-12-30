@@ -64,7 +64,7 @@ export default function Signup() {
 
   const touch = (field: Field) => setTouched((t) => ({ ...t, [field]: true }))
 
-  let usernameHint = 'Letters, numbers and dots.'
+  let usernameHint = 'How friends find you. Letters, numbers and dots.'
   if (usernameValid) {
     if (availability === null) usernameHint = 'Checking…'
     if (availability === 'available') usernameHint = 'Available.'
@@ -143,6 +143,9 @@ export default function Signup() {
 
   return (
     <OnboardingLayout step={1} title="Create your account">
+      <p className="onboarding-text muted-text">
+        Takes about two minutes, and you'll plan your first week at the end.
+      </p>
       <form
         noValidate
         onSubmit={(e) => {
@@ -155,6 +158,7 @@ export default function Signup() {
           <input
             id="email"
             type="email"
+            placeholder="you@example.com"
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}

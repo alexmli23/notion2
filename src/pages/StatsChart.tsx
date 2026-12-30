@@ -2,9 +2,9 @@ import { formatDate } from '../lib/weeks'
 
 export type Point = { week: string; rate: number; chapter: string }
 
-const WIDTH = 860
+const WIDTH = 480
 const LEFT = 44
-const RIGHT = 848
+const RIGHT = 468
 const TOP = 20
 const BOTTOM = 160
 const BAND_TOP = 10
@@ -27,6 +27,7 @@ export default function StatsChart({ points }: { points: Point[] }) {
   })
 
   const last = points.length - 1
+  const labelEvery = Math.ceil(points.length / 7) // keeps the dates from overlapping
   const summary = points.map((p) => `${formatDate(p.week)}: ${p.rate}%`).join(', ')
 
   return (
@@ -67,7 +68,9 @@ export default function StatsChart({ points }: { points: Point[] }) {
             <circle cx={x(i)} cy={y(point.rate)} r={i === last ? 5 : 3.5}>
               <title>{`${formatDate(point.week)}: ${point.rate}%`}</title>
             </circle>
-            <text x={x(i)} y={180} textAnchor="middle">{formatDate(point.week)}</text>
+            {(last - i) % labelEvery === 0 && (
+              <text x={x(i)} y={180} textAnchor="middle">{formatDate(point.week)}</text>
+            )}
           </g>
         ))}
       </svg>

@@ -1,11 +1,16 @@
 import { BrowserRouter, Link, Route, Routes } from 'react-router'
+import About from './pages/About'
+import ChapterPage from './pages/ChapterPage'
 import EntryPage from './pages/EntryPage'
 import FirstChapter from './pages/FirstChapter'
 import FirstWeek from './pages/FirstWeek'
 import Home from './pages/Home'
 import HowItWorks from './pages/HowItWorks'
 import Invite from './pages/Invite'
+import InviteFriends from './pages/InviteFriends'
+import Layout from './pages/Layout'
 import Login from './pages/Login'
+import NewChapter from './pages/NewChapter'
 import OnboardingGate from './pages/OnboardingGate'
 import ProfileSetup from './pages/ProfileSetup'
 import Signup from './pages/Signup'
@@ -24,12 +29,18 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/week/new" element={<WeekPage />} />
-        <Route path="/entry/:id" element={<EntryPage />} />
+        <Route element={<Layout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/week/new" element={<WeekPage />} />
+          <Route path="/entry/:id" element={<EntryPage />} />
+          <Route path="/chapter" element={<ChapterPage />} />
+          <Route path="/chapter/new" element={<NewChapter />} />
+          <Route path="/about" element={<About />} />
+        </Route>
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/invite/:username" element={<Invite />} />
+        <Route path="/onboarding/invite" element={<InviteFriends />} />
         <Route path="/onboarding" element={<OnboardingGate />}>
           <Route path="how-it-works" element={<HowItWorks />} />
           <Route path="profile" element={<ProfileSetup />} />

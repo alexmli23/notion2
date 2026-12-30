@@ -73,6 +73,7 @@ export default function ProfileSetup() {
 
   return (
     <OnboardingLayout step={3} title="Set up your profile">
+      <p className="onboarding-text muted-text">This is what friends see next to your weeks.</p>
       <form
         onSubmit={(e) => {
           e.preventDefault()

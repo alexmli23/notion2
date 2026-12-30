@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { SECTIONS, goalsIn, type Entry, type Target } from '../lib/entries'
-import { weekLabel } from '../lib/weeks'
+import { formatDate } from '../lib/weeks'
 import Avatar from './Avatar'
 import './Entry.css'
 
@@ -127,7 +127,7 @@ export default function FriendEntry({ entry, onClose }: { entry: Entry; onClose:
           <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3 4h18v13H8l-5 4z" />
           </svg>
-          {count}
+          {count > 0 && count}
         </button>
       </div>
     )
@@ -183,7 +183,7 @@ export default function FriendEntry({ entry, onClose }: { entry: Entry; onClose:
         <div className="friend-title">
           <h2 id="friend-entry-title">“{entry.title}”</h2>
           <p className="muted">
-            {friend} · {weekLabel(entry.week_start)} · {entry.week_start.slice(0, 4)}
+            {friend} · week of {formatDate(entry.week_start)}
           </p>
         </div>
         {actions('entry', null, 'this week')}
@@ -233,6 +233,9 @@ export default function FriendEntry({ entry, onClose }: { entry: Entry; onClose:
             {thread('prompt', null)}
           </section>
         )}
+        <p className="friend-foot">
+          Friends see your goals and prompt answers. Comments are private between you and {friend}.
+        </p>
       </div>
     </dialog>
   )

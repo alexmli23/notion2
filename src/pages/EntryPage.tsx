@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useParams } from 'react-router'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { supabase } from '../lib/supabase'
 import {
   ENTRY_COLUMNS,
@@ -12,9 +12,12 @@ import {
   type Goal,
   type Target,
 } from '../lib/entries'
-import { formatDate, weekLabel, weekRange, weeksBetween } from '../lib/weeks'
+import { weekRange, weeksBetween } from '../lib/weeks'
+import { saveResult } from '../lib/results'
+import CopyWeek from './CopyWeek'
 import EntryEditor from './EntryEditor'
 import RateFooter from './RateFooter'
+import { CheckIcon, CrossIcon } from './icons'
 import './Home.css'
 import './Entry.css'
 
@@ -129,7 +132,10 @@ function Goals({ entry, onMark }: { entry: Entry; onMark: Mark }) {
                         className="goal-mark"
                         aria-label={`${goal.text}: ${STATES[state].label}. Change`}
                         onClick={() => onMark(goal.id, STATES[state].next)}
-                      />
+                      >
+                        {state === 'done' && <CheckIcon />}
+                        {state === 'missed' && <CrossIcon />}
+                      </button>
                       <span className="goal-text">{goal.text}</span>
                       {steps.length > 0 && (
                         <span className="goal-steps">
@@ -137,7 +143,7 @@ function Goals({ entry, onMark }: { entry: Entry; onMark: Mark }) {
                         </span>
                       )}
                     </div>
-                    {goal.note && <p className="goal-note">{goal.note.text}</p>}
+                    {goal.note && <p className="goal-note"><small>Your note ·</small> {goal.note.text}</p>}
                     {steps.length > 0 && (
                       <ul className="steps">
                         {steps.map((step) => (
@@ -217,7 +223,8 @@ function FromFriends({ entry, kudos, comments }: Pick<PageData, 'entry' | 'kudos
 function EntryView({ id }: { id: string }) {
   const [data, setData] = useState<PageData | null>(null)
   const [problem, setProblem] = useState<'' | 'signedOut' | 'missing' | 'failed'>('')
-  const [editing, setEditing] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const editing = params.has('edit')
   const [reloads, setReloads] = useState(0)
   const [markError, setMarkError] = useState('')
   const marking = useRef(false)
@@ -242,10 +249,7 @@ function EntryView({ id }: { id: string }) {
     setMarkError('')
     showResult(goalId, completed === null ? null : { completed })
 
-    const results = supabase.from('goal_results')
-    const { error } = await (completed === null
-      ? results.delete().eq('goal_id', goalId)
-      : results.upsert({ goal_id: goalId, completed }))
+    const error = await saveResult(goalId, completed)
     if (error) {
       console.error(error)
       showResult(goalId, goal.result)
@@ -261,7 +265,6 @@ function EntryView({ id }: { id: string }) {
         if (stale) return
         if (typeof result === 'string') setProblem(result)
         else setData(result)
-        setEditing(false)
       })
       .catch((err) => {
         console.error(err)
@@ -274,11 +277,9 @@ function EntryView({ id }: { id: string }) {
 
   if (problem === 'signedOut') return <Navigate to="/login" replace />
 
-  const back = <Link className="back-link" to="/">← Back to profile</Link>
   if (problem) {
     return (
       <main className="home entry-page">
-        {back}
         <p className="entry-error" role="alert">
           {problem === 'missing'
             ? "We couldn't find this entry."
@@ -293,12 +294,14 @@ function EntryView({ id }: { id: string }) {
   if (editing) {
     return (
       <main className="home entry-page">
-        {back}
         <EntryEditor
           entry={entry}
           reflection={reflection}
-          onCancel={() => setEditing(false)}
-          onSaved={() => setReloads((n) => n + 1)}
+          onDone={() => {
+            setData(null) // it's out of date until it reloads
+            setReloads((n) => n + 1)
+            setParams({}, { replace: true })
+          }}
         />
       </main>
     )
@@ -307,7 +310,6 @@ function EntryView({ id }: { id: string }) {
   const rate = rateOf(entry)
   return (
     <main className="home entry-page">
-      {back}
       <div className="entry-top">
         <div>
           <div className="entry-title">
@@ -315,9 +317,9 @@ function EntryView({ id }: { id: string }) {
             {rate !== null && <span className={`rate ${rateLevel(rate)}`}>{rate}%</span>}
           </div>
           <p className="entry-meta">
-            {weekRange(entry.week_start)} · {weekLabel(entry.week_start)} ·{' '}
+            {weekRange(entry.week_start)} ·{' '}
             {entry.chapter ? (
-              <Link to="/chapter">
+              <Link to={`/chapter?id=${entry.chapter.id}`}>
                 {entry.chapter.name}, week {weeksBetween(entry.chapter.start_date, entry.week_start) + 1}
               </Link>
             ) : (
@@ -326,21 +328,10 @@ function EntryView({ id }: { id: string }) {
           </p>
         </div>
         <div className="entry-buttons">
-          {previous && (
-            <Link className="outline" to={`/entry/${previous.id}`}>
-              ← {previous.title} · {formatDate(previous.week_start)}
-            </Link>
-          )}
-          {next ? (
-            <Link className="outline" to={`/entry/${next.id}`}>
-              {next.title} · {formatDate(next.week_start)} →
-            </Link>
-          ) : (
-            <span className="no-next">Next week not posted yet</span>
-          )}
-          <button type="button" className="outline" onClick={() => setEditing(true)}>
-            Edit entry
+          <button type="button" className="outline" onClick={() => setParams({ edit: '' }, { replace: true })}>
+            ✎ Edit
           </button>
+          <CopyWeek entry={entry} textLabel="Copy week" results />
         </div>
       </div>
 
@@ -355,7 +346,7 @@ function EntryView({ id }: { id: string }) {
               <span>Only you see this</span>
             </div>
             <p className={reflection ? 'reflection' : 'muted'}>
-              {reflection || 'Nothing written yet. Use Edit entry to add one.'}
+              {reflection || 'Nothing written yet. Use ✎ Edit to add one.'}
             </p>
           </section>
 
@@ -373,6 +364,13 @@ function EntryView({ id }: { id: string }) {
           <FromFriends entry={entry} kudos={kudos} comments={comments} />
         </div>
       </div>
+
+      {(previous || next) && (
+        <nav className="neighbors" aria-label="Other weeks">
+          <span>{previous && <Link to={`/entry/${previous.id}`}>← {previous.title}</Link>}</span>
+          <span>{next && <Link to={`/entry/${next.id}`}>{next.title} →</Link>}</span>
+        </nav>
+      )}
     </main>
   )
 }

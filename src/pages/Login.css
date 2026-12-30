@@ -1,67 +1,32 @@
-.login {
-  --ink: #111;
-  --ink-muted: #6b6b6b;
-  --line: #8a8a8a;
-  --paper: #fff;
+.login { position: relative; display: grid; grid-template-columns: 1fr 1fr; min-height: 100svh; }
 
-  min-height: 100svh;
-  display: grid;
-  place-items: center;
-  padding: 32px 24px;
-  background: var(--paper);
-  color: var(--ink);
-}
+.login-side { display: flex; flex-direction: column; justify-content: center; padding: 56px; background: var(--accent-deep); color: #d3ddd7; }
+.login-side h2 { max-width: 500px; margin: 0 0 14px; color: #fff; font-size: 44px; font-weight: 750; line-height: 1.1; letter-spacing: -0.035em; }
+.login-side > p { max-width: 490px; font-size: 17px; }
+.login-brand { position: absolute; top: 56px; }
+.login-brand strong { display: block; color: #fff; font-size: 22px; letter-spacing: -0.03em; }
 
-.login-content { width: 100%; max-width: 320px; }
+.login-content { place-self: center; width: 100%; max-width: 428px; padding: 32px 24px; }
+.login h1 { margin: 0 0 24px; font-size: 32px; font-weight: 750; line-height: 1.2; letter-spacing: -0.035em; }
 
-.login-brand {
-  margin: 0 0 12px;
-  color: var(--ink-muted);
-  font-size: 14px;
-}
-
-.login h1 {
-  margin: 0 0 48px;
-  color: var(--ink);
-  font: 500 20px/1.3 var(--font-display);
-  letter-spacing: -0.015em;
-}
-
-.login label { color: var(--ink-muted); font-size: 14px; }
+.login label { font-size: 14px; font-weight: 600; }
 
 .login input {
   display: block;
   box-sizing: border-box;
   width: 100%;
   height: 44px;
-  margin: 0 0 28px;
-  padding: 0;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  outline: 0;
-  background: transparent;
+  margin: 6px 0 18px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
   color: var(--ink);
   font: inherit;
   font-size: 16px; /* below 16px, iOS zooms in on focus */
 }
 
-.login input:hover { border-color: var(--ink); }
-
-.login input:focus {
-  border-color: var(--ink);
-  box-shadow: 0 1px 0 var(--ink);
-}
-
-/* Cover the browser's blue/yellow autofill tint */
-.login input:-webkit-autofill {
-  -webkit-text-fill-color: var(--ink);
-  box-shadow: inset 0 0 0 100px var(--paper);
-}
-
-.login input:-webkit-autofill:focus {
-  box-shadow: inset 0 0 0 100px var(--paper), 0 1px 0 var(--ink);
-}
+.login input:focus { border-color: var(--accent); outline: 1px solid var(--accent); }
 
 .login-row {
   display: flex;
@@ -71,34 +36,50 @@
 }
 
 .login a {
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-color: var(--line);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+  color: var(--accent-text);
+  font-weight: 650;
+  text-decoration: none;
 }
 
-.login a:hover { text-decoration-color: var(--ink); }
+.login a:hover { text-decoration: underline; }
 
 .login-row a { color: var(--ink-muted); text-decoration: none; }
 .login-row a:hover { color: var(--ink); text-decoration: underline; }
 
 .login button {
   width: 100%;
-  height: 48px;
-  margin-top: 8px;
+  height: 44px;
   border: 0;
-  border-radius: 4px;
-  background: var(--ink);
-  color: var(--paper);
+  border-radius: 22px;
+  background: var(--accent);
+  color: #fff;
   font: inherit;
-  font-size: 15px;
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 650;
   cursor: pointer;
   transition: background-color 120ms;
 }
 
-.login button:hover { background: #3a3a3a; }
+/* More specific than the full-width form button */
+.login .theme-toggle {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.theme-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.login .theme-toggle:hover { border-color: var(--ink); }
+
+.login button:hover { filter: brightness(0.92); }
 
 .login a:focus-visible,
 .login button:focus-visible {
@@ -113,4 +94,12 @@
   font-weight: 500;
 }
 
-.login-footer { margin: 32px 0 0; color: var(--ink-muted); font-size: 14px; }
+.login-footer { text-align: center; margin: 32px 0 0; color: var(--ink-muted); font-size: 14px; }
+
+@media (max-width: 860px) {
+  .login { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .login-side { padding: 28px 24px; }
+  .login-brand { position: static; margin-bottom: 16px; }
+  .login-side h2 { margin: 0; font-size: 28px; }
+  .login-side h2 + p { display: none; }
+}

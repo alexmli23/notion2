@@ -1,12 +1,24 @@
+// Focus is stored as 'pursuits', the name it had first
 export const SECTIONS = [
-  { id: 'pursuits', name: 'Pursuits', tip: 'The big things you want to make progress on.' },
+  {
+    id: 'pursuits',
+    name: 'Focus',
+    example: 'e.g. Finish problem set 5',
+    tip: "What's your main thing in this chapter of your life, and how are you attacking it? For most students, that's school. It could also be work, a sport, music or teaching.",
+  },
   {
     id: 'foundation',
     name: 'Foundation',
-    tip: 'The habits that keep you steady, like sleep and exercise.',
+    example: 'e.g. Sleep 8+ hours',
+    tip: "You can't perform without a healthy body, mind and spirit. These are the basics everything else is built on. Sleep, anyone?",
   },
-  { id: 'side_quests', name: 'Side Quests', tip: 'Small, fun things you do just because.' },
-]
+  {
+    id: 'side_quests',
+    name: 'Side Quests',
+    example: 'e.g. Call grandma',
+    tip: "What are you doing this week just because? No long-term goal required. A day trip, a call home, a batch of cookies. Spontaneity isn't a distraction; it's a necessary intervention.",
+  },
+] as const
 
 export type Person = { username: string; display_name: string | null; avatar_url: string | null }
 
@@ -63,5 +75,14 @@ export function rateOf(entry: Entry) {
   if (!goals.some((g) => g.result)) return null
   return Math.round((goals.filter((g) => g.result?.completed).length / goals.length) * 100)
 }
+
+/**
+ * The rate to show in lists. Your latest week has no rate until every goal is
+ * marked, since ticking goals off as you go isn't a review.
+ */
+export const listedRate = (entry: Entry, latestId: string | undefined) =>
+  entry.id === latestId && entry.goals.some((g) => !g.parent_id && !g.result)
+    ? null
+    : rateOf(entry)
 
 export const rateLevel = (rate: number) => (rate >= 70 ? 'high' : rate >= 40 ? 'mid' : 'low')

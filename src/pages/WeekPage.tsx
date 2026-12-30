@@ -3,7 +3,8 @@ import { Link, Navigate, useNavigate } from 'react-router'
 import { supabase } from '../lib/supabase'
 import { ENTRY_COLUMNS, SECTIONS, goalsIn, stepsOf, type Entry } from '../lib/entries'
 import { STEP_PATHS, toSaturday, toSunday, todayIn } from '../lib/onboarding'
-import { weekLabel, weeksBetween } from '../lib/weeks'
+import { weekDraftKey } from '../lib/weekDraft'
+import { formatDate, weekLabel, weeksBetween } from '../lib/weeks'
 import InfoTip from './InfoTip'
 import RateFooter from './RateFooter'
 import './Home.css'
@@ -106,8 +107,7 @@ async function loadWeek(): Promise<WeekData | string> {
   }
 }
 
-// The draft survives a refresh, but not closing the tab, since it's private
-const draftKey = (data: WeekData) => `week-draft:${data.userId}:${data.sunday}`
+const draftKey = (data: WeekData) => weekDraftKey(data.userId, data.sunday)
 
 function startingDraft(data: WeekData): Draft {
   const fresh: Draft = {
@@ -160,8 +160,8 @@ function Review({ data, draft, edit }: StepProps) {
     <div className="entry-grid">
       <section className="card">
         <div className="card-head">
-          <h2>How did last week's goals go?</h2>
-          <span>Mark each goal ✓ or ✕ · add a note if it helps.</span>
+          <h2>How did “{last.title}” go?</h2>
+          <span>Mark each goal ✓ or ✕ · add a note if it helps</span>
         </div>
 
         {SECTIONS.map((section) => {
@@ -180,32 +180,32 @@ function Review({ data, draft, edit }: StepProps) {
                 const { completed, note } = markOf(goal.id)
                 const steps = stepsOf(last, goal.id)
                 const stepsKey = `steps:${goal.id}`
+                const showSteps = steps.length > 0 && (open[stepsKey] ?? true)
                 const noteKey = `note:${goal.id}`
-                const state = completed === null ? '' : completed ? 'done' : 'missed'
                 return (
                   <div key={goal.id}>
-                    <div className={`goal review-goal ${state}`}>
+                    <div className={`goal review-goal`}>
+                      <span className="review-text">{goal.text}</span>
                       {steps.length > 0 && (
                         <button
                           type="button"
                           className="steps-toggle"
-                          aria-expanded={Boolean(open[stepsKey])}
+                          aria-expanded={showSteps}
                           aria-label={`Sub-goals of ${goal.text}`}
-                          onClick={() => toggle(stepsKey)}
+                          onClick={() => setOpen((o) => ({ ...o, [stepsKey]: !showSteps }))}
                         >
-                          <span aria-hidden="true">{open[stepsKey] ? '▾' : '▸'}</span>
+                          <span aria-hidden="true">{showSteps ? '▾' : '▸'}</span>
                           {steps.filter((s) => markOf(s.id).completed).length}/{steps.length} steps
                         </button>
                       )}
-                      <span className="goal-text">{goal.text}</span>
                       <button
                         type="button"
-                        className={`note-button ${note.trim() ? 'has-note' : ''}`}
+                        className={`note-button push ${note.trim() ? 'has-note' : ''}`}
                         aria-expanded={Boolean(open[noteKey])}
                         aria-label={`Note on ${goal.text}`}
                         onClick={() => toggle(noteKey)}
                       >
-                        ✎ Note
+                        ✎
                       </button>
                       <button
                         type="button"
@@ -250,7 +250,7 @@ function Review({ data, draft, edit }: StepProps) {
                       />
                     )}
 
-                    {open[stepsKey] && (
+                    {showSteps && (
                       <ul className="steps">
                         {steps.map((step) => {
                           const checked = markOf(step.id).completed === true
@@ -292,8 +292,9 @@ function Review({ data, draft, edit }: StepProps) {
         </p>
         <textarea
           id="week-reflection"
-          rows={10}
+          rows={14}
           maxLength={5000}
+          placeholder="Start writing..."
           value={draft.reflection}
           onChange={(e) => edit({ reflection: e.target.value })}
         />
@@ -311,7 +312,7 @@ function Prompt({ data, draft, edit }: StepProps) {
     <section className="card week-single">
       <div className="prompt-top">
         <h2 className="section-label">Weekly prompt</h2>
-        {data.question && <span className="pill">👁 Your friends will see this answer</span>}
+        {data.question && <span className="badge">Your friends will see this answer</span>}
       </div>
       {data.question ? (
         <>
@@ -320,6 +321,7 @@ function Prompt({ data, draft, edit }: StepProps) {
             rows={9}
             maxLength={2000}
             aria-labelledby="prompt-question"
+            placeholder="Start writing..."
             value={draft.answer}
             onChange={(e) => edit({ answer: e.target.value })}
           />
@@ -342,7 +344,6 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
   onDone: () => void
 }) {
   const [focusKey, setFocusKey] = useState('') // the input that was just added
-  const label = weekLabel(data.sunday)
 
   const setGoals = (section: string, goals: PlanGoal[]) =>
     edit({ plan: { ...draft.plan, [section]: goals } })
@@ -350,7 +351,7 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
   return (
     <div className="entry-grid">
       <section className="card">
-        <h2>Set your goals for {label}</h2>
+        <h2>Set your goals for the week of {formatDate(data.sunday)}</h2>
 
         {SECTIONS.map((section) => {
           const goals = draft.plan[section.id]
@@ -367,6 +368,7 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
                   <div className="plan-row">
                     <input
                       aria-label={`${section.name} goal ${i + 1}`}
+                      placeholder={section.example}
                       autoFocus={goal.key === focusKey}
                       maxLength={200}
                       value={goal.text}
@@ -447,7 +449,7 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
             id="week-title"
             className="week-title"
             maxLength={40}
-            placeholder={label}
+            placeholder="e.g. Lock in"
             value={draft.title}
             onChange={(e) => edit({ title: e.target.value })}
           />
@@ -460,7 +462,7 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
           <p className="prompt-answer">
             {!data.question
               ? 'There was no prompt this week.'
-              : draft.answer.trim() || 'You skipped the prompt this week.'}
+              : draft.answer.trim() || 'You skipped the prompt this week. Go back to answer it, or just set your goals.'}
           </p>
         </section>
 
@@ -531,7 +533,7 @@ function WeekForm({ data }: { data: WeekData }) {
     } catch {
       // Nothing was stored
     }
-    navigate('/')
+    navigate('/', { state: { weekSaved: true } })
   }
 
   return (
@@ -540,9 +542,8 @@ function WeekForm({ data }: { data: WeekData }) {
         <div>
           <h1>Weekly entry</h1>
           <p className="entry-meta">
-            {last && `Closing out ${weekLabel(last.week_start)} · ${last.title} and planning `}
-            {!last && 'Planning '}
-            {weekLabel(sunday)}
+            {last ? <>Closing out <strong>{last.title}</strong> and planning</> : 'Planning'} the week of{' '}
+            {formatDate(sunday)}
             {chapter &&
               ` · ${chapter.name}, week ${weeksBetween(chapter.start_date, sunday) + 1} of ${
                 weeksBetween(chapter.start_date, toSunday(chapter.end_date)) + 1
@@ -601,13 +602,12 @@ export default function WeekPage() {
 
   return (
     <main className="home entry-page">
-      <Link className="back-link" to="/">← Back to profile</Link>
       {failed && (
         <p className="entry-error" role="alert">We couldn't load this page. Refresh to try again.</p>
       )}
       {data?.postedId && (
         <section className="card week-single">
-          <h1>You've already posted {weekLabel(data.sunday)}</h1>
+          <h1>You've already posted this week</h1>
           <p className="muted">You can review it and plan the next one from Sunday.</p>
           <p><Link className="posted-link" to={`/entry/${data.postedId}`}>Open this week →</Link></p>
         </section>

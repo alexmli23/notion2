@@ -1,32 +1,51 @@
 @import '@fontsource-variable/inter';
-@import '@fontsource-variable/space-grotesk';
 
+/* lib/theme.ts sets data-theme. light-dark() picks the matching color. */
 :root {
-  --bg: #f5f3ee;
-  --surface: #ffffff;
-  --text: #1c1c1a;
-  --muted: #62625c;
-  --border: #8c8c84;
-  --green: #1f7a4d;
-  --green-dark: #1f3a2d;
-  --error: #a32a20;
-  --font-display: 'Space Grotesk Variable', sans-serif;
+  color-scheme: light;
+  --page: light-dark(#f9f6ee, #14130f);
+  --card: light-dark(#fffef9, #1c1b18);
+  --ink: light-dark(#1c1b18, #f0eee6);
+  --ink-muted: light-dark(#69655a, #a5a196);
+  --line-soft: light-dark(#e8e3d3, #2f2d28);
+  --line: light-dark(#d3cdb8, #45433b);
+  --sand: light-dark(#f1ebdc, #292721);
+  --hover: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.08));
+
+  /* Forest */
+  --accent: light-dark(#3c6b54, #2f5b48);
+  --accent-deep: light-dark(#2e5644, #203c30);
+  --accent-text: light-dark(#2f5f48, #a5d0b8);
+  --accent-soft: light-dark(#eaf3ee, #1d2b24);
+
+  --good: #1c7c4c;
+  --good-soft: light-dark(#e3f2e9, #17301f);
+  --good-text: light-dark(#175c36, #93d9ae);
+  --bad: #c0392b;
+  --bad-soft: light-dark(#fce4e4, #3d2020);
+  --bad-text: light-dark(#9b1c12, #f3a59d);
+  --mid-soft: light-dark(#fdeedc, #3b2a17);
+  --mid-text: light-dark(#8a4a0c, #f0be88);
+  --font: 'Inter Variable', sans-serif;
 }
+
+[data-theme='dark'] { color-scheme: dark; }
+[data-theme='system'] { color-scheme: light dark; }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--text);
+  background: var(--page);
+  color: var(--ink);
   font: 16px/1.5 'Inter Variable', sans-serif;
 }
 
 h1, p { margin: 0; }
-a { color: var(--green); }
+a { color: var(--accent-text); }
 button, input { font: inherit; }
 
 :focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }

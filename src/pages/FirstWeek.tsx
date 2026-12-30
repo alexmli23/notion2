@@ -1,15 +1,10 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { supabase } from '../lib/supabase'
+import { SECTIONS } from '../lib/entries'
 import { STEP_PATHS, dayOfWeek, todayIn, useOnboarding } from '../lib/onboarding'
 import { INVITE_KEY } from './Invite'
 import OnboardingLayout from './OnboardingLayout'
-
-const SECTIONS = [
-  { id: 'pursuits', name: 'Pursuits' },
-  { id: 'foundation', name: 'Foundation' },
-  { id: 'side_quests', name: 'Side Quests' },
-] as const
 
 type SectionId = (typeof SECTIONS)[number]['id']
 
@@ -48,7 +43,7 @@ export default function FirstWeek() {
   const context =
     day === 0
       ? "It's Sunday, so you have the full week."
-      : `It's ${DAYS[day]}, so this is a partial week with ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left, including today.`
+      : `It's ${DAYS[day]}, so this is a partial week with ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left, including today. Keep it light; a few goals is plenty.`
 
   const editGoal = (section: SectionId, index: number, text: string) =>
     setGoals((g) => ({ ...g, [section]: g[section].map((old, i) => (i === index ? text : old)) }))
@@ -77,7 +72,7 @@ export default function FirstWeek() {
       return
     }
     await requestInviter(profile.id)
-    navigate('/', { replace: true })
+    navigate('/onboarding/invite', { replace: true })
   }
 
   return (
@@ -95,7 +90,7 @@ export default function FirstWeek() {
           <input
             id="week-name"
             maxLength={80}
-            placeholder="Week 1"
+            placeholder="e.g. Fresh start"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
@@ -109,6 +104,7 @@ export default function FirstWeek() {
                 <input
                   aria-label={`${section.name} goal ${i + 1}`}
                   autoFocus={i > 0}
+                  placeholder={section.example}
                   maxLength={200}
                   value={text}
                   onChange={(e) => editGoal(section.id, i, e.target.value)}

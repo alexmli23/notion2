@@ -1,13 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
+import { SECTIONS } from '../lib/entries'
 import { STEP_PATHS, useOnboarding } from '../lib/onboarding'
 import OnboardingLayout from './OnboardingLayout'
-
-const SECTIONS = [
-  { id: 'pursuits', name: 'Pursuits', text: 'The big things you want to make progress on.' },
-  { id: 'foundation', name: 'Foundation', text: 'The habits that keep you steady, like sleep and exercise.' },
-  { id: 'side_quests', name: 'Side Quests', text: 'Small, fun things you do just because.' },
-]
 
 export default function HowItWorks() {
   const navigate = useNavigate()
@@ -26,14 +21,15 @@ export default function HowItWorks() {
   return (
     <OnboardingLayout step={2} title="Here's how it works">
       <p className="onboarding-text">
-        Every Sunday you set goals for the week, then look back on how the last one went.
+        Once a week, you look back at last week's goals, answer one question, and set new goals. Every
+        week, your goals are split three ways:
       </p>
 
       <ul className="how-cards">
         {SECTIONS.map((section) => (
           <li key={section.id} className={`how-card ${section.id}`}>
             <h2>{section.name}</h2>
-            <p>{section.text}</p>
+            <p>{section.tip}</p>
           </li>
         ))}
       </ul>

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { supabase } from '../lib/supabase'
 import { getStartPath } from '../lib/onboarding'
+import ThemeToggle from './ThemeToggle'
 import './Login.css'
 
 export default function Login() {
@@ -29,9 +30,17 @@ export default function Login() {
 
   return (
     <main className="login">
+      <ThemeToggle />
+      <div className="login-side">
+        <p className="login-brand"><strong>Trellis</strong>Structure for your growth.</p>
+        <h2>Set the week. Show up. Look back.</h2>
+        <p>
+          Plan a few goals each week, check them off, and reflect on what's working, alongside the
+          friends you want to grow with.
+        </p>
+      </div>
       <div className="login-content">
-        <p className="login-brand">[App name]</p>
-        <h1>Set the week. Show up. Look back.</h1>
+        <h1>Welcome back</h1>
 
         <form
           noValidate
@@ -66,7 +75,8 @@ export default function Login() {
         </form>
 
         <p className="login-footer">
-          New here? <Link to="/signup">Create an account</Link>
+          New here? <Link to="/signup">Create an account</Link> ·{' '}
+          <Link to="/about">How it works</Link>
         </p>
       </div>
     </main>

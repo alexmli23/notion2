@@ -295,7 +295,6 @@
 .friend-list li + li { border-top: 1px solid var(--line-soft); }
 .friend-list .avatar { width: 40px; height: 40px; }
 .friend-name { flex: 1; min-width: 100px; overflow-wrap: anywhere; }
-.home .friends-link { display: inline-block; margin-top: 16px; }
 
 /* Sub-goals, wherever they show up */
 .home :is(.step, .step-edit textarea, .plan-step input, .add-step, .top-goal small) { color: var(--subgoal); }
@@ -354,3 +353,4 @@
 .comment-reply { margin: 8px 0 8px 12px; padding-left: 10px; border-left: 2px solid var(--line); overflow-wrap: anywhere; }
 .friend-comment .thread-new { margin-top: 8px; }
 .thread-new button { flex: none; }
+.home .step-edit .grow > textarea { color: var(--subgoal); }

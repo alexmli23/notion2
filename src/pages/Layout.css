@@ -1,13 +1,19 @@
-.site-bar { position: sticky; z-index: 4; top: 0; padding: 8px 32px; border-bottom: 1px solid var(--line-soft); background: var(--page); }
+.site-bar { position: sticky; z-index: 4; top: 0; padding: 14px var(--gutter); background: var(--page); }
 .site-bar > div { display: flex; align-items: center; gap: 10px; max-width: 1320px; min-height: 44px; margin: 0 auto; }
 .site-bar .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.site-home { display: flex; align-items: center; gap: 8px; padding: 9px 10px 9px 6px; border-radius: 12px; color: var(--ink); font-weight: 650; text-decoration: none; }
+.site-home { display: flex; align-items: center; gap: 8px; padding: 9px 10px 9px 0; border-radius: 12px; color: var(--ink); font-weight: 650; text-decoration: none; }
 .site-home:hover { background: var(--card); }
-.site-date { flex: none; color: var(--ink-muted); font-weight: 600; white-space: nowrap; }
+.site-date { flex: none; color: var(--ink-muted); font-size: 16px; white-space: nowrap; }
+.site-chapter { display: flex; flex: none; margin-right: 14px; color: var(--accent-text); font-size: 15px; font-weight: 600; text-decoration: none; white-space: pre; }
+.site-chapter span { max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+.site-chapter:hover { text-decoration: underline; }
+
+@media (max-width: 900px) { .site-chapter { display: none; } }
 
 /* Menu */
 .user-menu { position: relative; }
-.notifications { margin-left: auto; }
+.notifications { margin: 0 -10px 0 auto; }
+.user-menu:last-child { margin-right: -10px; }
 .user-menu button { font: inherit; cursor: pointer; }
 .menu-button { display: block; padding: 0; border: 0; border-radius: 50%; background: none; }
 
@@ -16,13 +22,13 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--line-soft);
   border-radius: 50%;
-  background: var(--card);
   color: var(--ink);
   font-size: 18px;
   font-weight: 700;
 }
+
+.menu-button:hover > :first-child { background: var(--hover); }
 
 .menu {
   position: absolute;
@@ -50,7 +56,6 @@
 .menu > .log-out { color: var(--bad-text); }
 
 @media (max-width: 560px) {
-  .site-bar { padding-inline: 16px; }
   .branch { margin-inline: 6px; }
 }
 
@@ -61,8 +66,8 @@
   display: block;
   width: auto;
   height: auto;
-  top: -3px;
-  right: -3px;
+  top: 2px;
+  right: 2px;
   min-width: 20px;
   padding: 0 5px;
   border: 2px solid var(--page);
@@ -84,6 +89,7 @@
 .notifications q { display: block; color: var(--ink-muted); }
 .notifications time { flex: none; color: var(--ink-muted); font-size: 12px; }
 @media (max-width: 560px) {
+  .site-bar { padding-block: 8px; }
   .site-bar > div { gap: 6px; }
   .site-home { padding-inline: 0 4px; }
   .site-date { font-size: 13px; }

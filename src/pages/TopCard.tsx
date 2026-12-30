@@ -1,6 +1,8 @@
 import { Link } from 'react-router'
 import { SECTIONS, goalsIn, stepsOf, type Entry } from '../lib/entries'
-import { weekRange } from '../lib/weeks'
+import { toSaturday } from '../lib/onboarding'
+import { formatDate } from '../lib/weeks'
+import { markClass } from '../lib/results'
 import MarkButtons from './MarkButtons'
 
 type Props = {
@@ -12,39 +14,39 @@ type Props = {
 export default function TopCard({ entry, onMark }: Props) {
   if (!entry) {
     return (
-      <section className="card top-card top-card-head">
-        <h2>Plan your week</h2>
+      <section className="week-head">
+        <h2 className="week-title">Plan your week</h2>
         <Link className="add-button" to="/week/new">Start planning</Link>
       </section>
     )
   }
 
   return (
-    <section className="card top-card">
-      <div className="top-card-head">
+    <section>
+      <div className="week-head">
         <div>
-          <p className="section-label">
-            Up for review · {weekRange(entry.week_start)}
+          <h2 className="week-title">{entry.title}</h2>
+          <p className="muted">
+            {formatDate(entry.week_start)} – {formatDate(toSaturday(entry.week_start))} · Up for review
           </p>
-          <h2>{entry.title}</h2>
         </div>
         <Link className="add-button" to="/week/new">Review and plan</Link>
       </div>
 
-      <div className="top-sections">
+      <div className="week-columns">
         {SECTIONS.map((section) => {
           const inSection = goalsIn(entry, section.id)
           return (
             <div key={section.id}>
               <h3 className="section-label">{section.name}</h3>
-              {inSection.length === 0 && <p className="muted top-empty">Nothing this week</p>}
+              {inSection.length === 0 && <p className="muted">Nothing this week</p>}
               <ul>
                 {inSection.map((goal) => {
                   const completed = goal.result?.completed ?? null
                   const steps = stepsOf(entry, goal.id)
                   return (
                     <li key={goal.id}>
-                      <div className={completed === null ? 'top-goal' : 'top-goal marked'}>
+                      <div className={`top-goal ${markClass(completed)}`}>
                         <span>
                           {goal.text}
                           {steps.length > 0 && <small>{steps.map((s) => s.text).join(' · ')}</small>}

@@ -72,6 +72,18 @@
 
 .onboarding-field input[aria-invalid='true'] { border-color: var(--bad); }
 
+/* Creating an account: no card, and lines to type on instead of boxes, like the login page */
+.onboarding-card.plain { padding-inline: 0; background: none; }
+.line-form input { background: none; }
+.line-form input { margin-top: 0; padding: 0; border-width: 0 0 1px; border-radius: 0; }
+.line-form input:not([aria-invalid='true']):hover { border-color: var(--ink); }
+.line-form input:focus { border-color: var(--accent); outline: 0; box-shadow: 0 1px 0 var(--accent); }
+.line-form input[aria-invalid='true']:focus { box-shadow: 0 1px 0 var(--bad); }
+
+/* Cover the browser's blue/yellow autofill tint */
+.line-form input:-webkit-autofill { -webkit-text-fill-color: var(--ink); box-shadow: inset 0 0 0 100px var(--page); }
+.line-form input:-webkit-autofill:focus { box-shadow: inset 0 0 0 100px var(--page), 0 1px 0 var(--accent); }
+
 .onboarding-field p {
   min-height: 20px; /* keeps the form still when messages appear */
   margin: 6px 0 0;

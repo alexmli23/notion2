@@ -24,7 +24,7 @@ export default function OnboardingLayout({ step, title, children }: Props) {
         </div>
       </header>
 
-      <main className="onboarding-card">
+      <main className={`onboarding-card ${step === 1 ? 'plain' : ''}`}>
         <h1>{title}</h1>
         {children}
       </main>

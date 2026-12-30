@@ -1,11 +1,10 @@
 import type { CSSProperties } from 'react'
 import { BRANCH_HEIGHT, branchY } from '../lib/branch'
+import type { ChapterProgress } from '../lib/weeks'
 import Critters from './Critters'
 
 // A bare branch along the header, split evenly into the weeks of the chapter.
 // Each week's stretch fills with leaves as it comes, so the leaves show how far along you are.
-
-export type ChapterProgress = { name: string; week: number; weeks: number }
 
 const LEAVES = 72 // about how many cover the whole branch
 

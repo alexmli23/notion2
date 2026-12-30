@@ -127,6 +127,7 @@ export default function Signup() {
         Takes about two minutes, and you'll plan your first week at the end.
       </p>
       <form
+        className="line-form"
         noValidate
         onSubmit={(e) => {
           e.preventDefault()

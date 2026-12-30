@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { SECTIONS } from '../lib/entries'
+import { markClass } from '../lib/results'
 import type { EntryDraft, GoalDraft } from '../lib/useEntryDraft'
 import GrowText from './GrowText'
 import MarkButtons from './MarkButtons'
@@ -21,7 +22,7 @@ export default function EntryEditor({ week, className, notes = false }: Props) {
     const about = goal.text || 'new goal'
     return (
       <li key={goal.id} className="edit-goal">
-        <div className="goal-edit">
+        <div className={`goal-edit ${markClass(goal.completed)}`}>
           <GrowText
             oneLine
             aria-label="Goal"
@@ -134,7 +135,7 @@ export default function EntryEditor({ week, className, notes = false }: Props) {
               aria-label={`Add a ${section.name} goal`}
               onClick={() => addGoal(section.id)}
             >
-              +
+              <span>+</span> <span className="add-word">Add</span>
             </button>
           </div>
         )

@@ -14,8 +14,9 @@ import { saveResult } from '../lib/results'
 import { savesSettled } from '../lib/saves'
 import { weekText } from '../lib/share'
 import { markInDraft, weekDraftKey } from '../lib/weekDraft'
-import { formatDate, weeksBetween } from '../lib/weeks'
+import { chapterProgress, formatDate } from '../lib/weeks'
 import Avatar from './Avatar'
+import ChapterLink from './ChapterLink'
 import CopyWeek from './CopyWeek'
 import FriendEntry from './FriendEntry'
 import ThisWeek from './ThisWeek'
@@ -148,17 +149,21 @@ function CopyIconButton({ entry }: { entry: Entry }) {
 type LogProps = { entries: Entry[]; chapters: Chapter[]; posted: boolean }
 
 function Log({ entries, chapters, posted }: LogProps) {
-  const navigate = useNavigate()
   const [chapterId, setChapterId] = useState('all')
   const visible = entries.filter((e) => chapterId === 'all' || e.chapter?.id === chapterId)
-  const hasChapters = chapters.length > 0
+
+  function status(entry: Entry) {
+    if (posted && entry.id === entries[0].id) return <span className="muted">This week</span>
+    const rate = listedRate(entry, entries[0]?.id)
+    if (rate === null) return <span className="muted">To review</span>
+    return <span className={`log-rate ${rateLevel(rate)}`}>{rate}%</span>
+  }
 
   return (
-    <section className="card">
-      <div className="log-title">
+    <section>
+      <div className="front-head">
         <h2>Log</h2>
-        {posted && <span className="badge">This week posted</span>}
-        {hasChapters && (
+        {chapters.length > 0 && (
           <label className="log-filter">
             Chapter
             <select value={chapterId} onChange={(e) => setChapterId(e.target.value)}>
@@ -169,52 +174,21 @@ function Log({ entries, chapters, posted }: LogProps) {
         )}
       </div>
 
-      <div className="log-table">
-        <table>
-          <thead>
-            <tr>
-              <th>Entry</th>
-              {hasChapters && <th className="log-chapter">Chapter</th>}
-              <th>Week</th>
-              <th className="rate-cell">✓ Rate</th>
-              <th><span className="sr-only">Actions</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map((entry) => {
-              const rate = listedRate(entry, entries[0]?.id)
-              const isThisWeek = posted && entry.id === entries[0].id
-              return (
-                <tr
-                  key={entry.id}
-                  className="log-row"
-                  onClick={(e) => {
-                    // The title link covers keyboards; its clicks and the buttons' are their own
-                    if (!(e.target as Element).closest('a, button')) navigate(`/entry/${entry.id}`)
-                  }}
-                >
-                  <td><Link className="log-entry" to={`/entry/${entry.id}`}>{entry.title}</Link></td>
-                  {hasChapters && <td className="log-chapter">{entry.chapter?.name ?? '–'}</td>}
-                  <td className="log-week"><strong>{formatDate(entry.week_start)}</strong></td>
-                  <td className="rate-cell">
-                    {isThisWeek
-                      ? <span className="badge quiet">This week</span>
-                      : rate === null
-                        ? <span className="badge quiet">To review</span>
-                        : <span className={`rate ${rateLevel(rate)}`}>{rate}%</span>}
-                  </td>
-                  <td className="log-actions">
-                    <CopyIconButton entry={entry} />
-                  </td>
-                </tr>
-              )
-            })}
-            {visible.length === 0 && (
-              <tr><td colSpan={5} className="muted">No entries here yet.</td></tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      <ul className="log">
+        {visible.map((entry) => (
+          <li key={entry.id}>
+            <div>
+              <Link to={`/entry/${entry.id}`}>{entry.title}</Link>
+              <span className="muted">
+                {entry.chapter && `${entry.chapter.name} · `}{formatDate(entry.week_start)}
+              </span>
+            </div>
+            {status(entry)}
+            <CopyIconButton entry={entry} />
+          </li>
+        ))}
+        {visible.length === 0 && <li className="muted">No entries here yet.</li>}
+      </ul>
     </section>
   )
 }
@@ -299,20 +273,13 @@ export default function Home() {
   ).length
 
   const chapter = chapters.find((c) => c.start_date <= today && c.end_date >= today)
-  const chapterWeek = chapter ? weeksBetween(chapter.start_date, sunday) + 1 : 0
-  const chapterLength = chapter ? weeksBetween(chapter.start_date, toSunday(chapter.end_date)) + 1 : 0
+  const progress = chapter ? chapterProgress(chapter, today) : null
 
   return (
-    <div className="home">
-      <header className="topbar">
-        <h1 className="sr-only">Home</h1>
-        <span className="muted">
-          {chapter ? `${chapter.name} · Week ${chapterWeek} of ${chapterLength}` : 'No chapter right now'}
-        </span>
-        {chapter
-          ? <Link className="see-all" to="/chapter">Chapter Goals →</Link>
-          : <Link className="see-all" to="/chapter/new">Start a chapter →</Link>}
-      </header>
+    <main className="home front">
+      <h1 className="sr-only">Home</h1>
+      {/* The top bar has no room for this on a phone */}
+      <ChapterLink className="front-chapter" progress={progress} />
 
       {error && <p className="home-error" role="alert">{error}</p>}
 
@@ -334,27 +301,36 @@ export default function Home() {
         </section>
       )}
 
-      <div className="home-grid">
-        {posted && latest ? (
-          <ThisWeek
-            key={latest.id}
-            entry={latest}
-            reflection={reflection}
-            today={today}
-            onSaved={(saved) =>
-              setData((d) =>
-                d && { ...d, entries: d.entries.map((e) => (e.id === saved.id ? saved : e)) },
-              )
-            }
-          />
-        ) : (
-          <TopCard entry={latest} onMark={mark} />
-        )}
+      {posted && latest ? (
+        <ThisWeek
+          key={latest.id}
+          entry={latest}
+          reflection={reflection}
+          today={today}
+          onSaved={(saved) =>
+            setData((d) =>
+              d && { ...d, entries: d.entries.map((e) => (e.id === saved.id ? saved : e)) },
+            )
+          }
+        />
+      ) : (
+        <TopCard entry={latest} onMark={mark} />
+      )}
 
+      <div className="front-lower">
         <Log entries={entries} chapters={chapters} posted={posted} />
 
-        <section className="card">
-          <h2>Friends this week</h2>
+        <section>
+          <div className="front-head">
+            <h2>Friends this week</h2>
+            <Link className="see-all friends-link" to="/friends">
+              {requests > 0
+                ? `${requests} friend ${requests === 1 ? 'request' : 'requests'} →`
+                : hasFriends
+                  ? 'All friends →'
+                  : 'Add friends →'}
+            </Link>
+          </div>
 
           {!posted && (
             <div className="friends-lock">
@@ -364,7 +340,7 @@ export default function Home() {
             </div>
           )}
           {posted && friendEntries.length === 0 && (
-            <p className="muted friends-none">
+            <p className="muted">
               {hasFriends
                 ? 'None of your friends have posted this week yet.'
                 : 'No friends yet.'}
@@ -384,20 +360,12 @@ export default function Home() {
               </li>
             ))}
           </ul>
-
-          <Link className="see-all friends-link" to="/friends">
-            {requests > 0
-              ? `${requests} friend ${requests === 1 ? 'request' : 'requests'} →`
-              : hasFriends
-                ? 'All friends →'
-                : 'Add friends →'}
-          </Link>
         </section>
       </div>
 
       {openEntry && (
         <FriendEntry key={openEntry.id} entry={openEntry} onClose={() => setOpenEntry(null)} />
       )}
-    </div>
+    </main>
   )
 }

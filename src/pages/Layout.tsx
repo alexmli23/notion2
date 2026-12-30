@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { supabase } from '../lib/supabase'
-import { toSunday, todayIn } from '../lib/onboarding'
-import { formatDate, weeksBetween } from '../lib/weeks'
-import Branch, { type ChapterProgress } from './Branch'
+import { todayIn } from '../lib/onboarding'
+import { chapterProgress, formatDate, type ChapterProgress } from '../lib/weeks'
+import Branch from './Branch'
+import ChapterLink from './ChapterLink'
 import type { LayoutContext } from '../lib/layout'
 import Notifications from './Notifications'
 import UserMenu, { type MenuProfile } from './UserMenu'
@@ -32,17 +33,7 @@ async function loadAccount(): Promise<Account | null> {
     .order('start_date', { ascending: false })
     .limit(1)
     .maybeSingle()
-  if (!chapter) return { id, profile, today, progress: null }
-  return {
-    id,
-    profile,
-    today,
-    progress: {
-      name: chapter.name,
-      week: weeksBetween(chapter.start_date, toSunday(today)) + 1,
-      weeks: weeksBetween(chapter.start_date, toSunday(chapter.end_date)) + 1,
-    },
-  }
+  return { id, profile, today, progress: chapter && chapterProgress(chapter, today) }
 }
 
 // The bar at the top of every page once you're in. Pages handle their own redirects.
@@ -81,6 +72,7 @@ export default function Layout() {
                 {formatDate(account.today, { weekday: 'short', month: 'short', day: 'numeric' })}
               </time>
               <Branch progress={account.progress} lively={pathname === '/'} />
+              <ChapterLink className="site-chapter" progress={account.progress} />
             </>
           )}
           {account && (

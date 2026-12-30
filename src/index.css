@@ -28,6 +28,7 @@
   --bad-text: light-dark(#9b1c12, #f3a59d);
   --mid-soft: light-dark(#fdeedc, #3b2a17);
   --mid-text: light-dark(#8a4a0c, #f0be88);
+  --gutter: clamp(16px, 5vw, 64px); /* space at the sides of every page */
   --font: 'Inter Variable', sans-serif;
 }
 

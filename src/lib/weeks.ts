@@ -1,4 +1,4 @@
-import { toSaturday } from './onboarding'
+import { toSaturday, toSunday } from './onboarding'
 
 // Weeks are identified by their Sunday, as a YYYY-MM-DD string
 
@@ -28,3 +28,15 @@ export function weekLabel(sunday: string) {
 /** Whole weeks from one Sunday to another. */
 export const weeksBetween = (from: string, to: string) =>
   Math.floor((parse(to).getTime() - parse(from).getTime()) / (7 * 86_400_000))
+
+export type ChapterProgress = { name: string; week: number; weeks: number }
+
+/** How many weeks into a chapter a date is. */
+export const chapterProgress = (
+  chapter: { name: string; start_date: string; end_date: string },
+  today: string,
+): ChapterProgress => ({
+  name: chapter.name,
+  week: weeksBetween(chapter.start_date, toSunday(today)) + 1,
+  weeks: weeksBetween(chapter.start_date, toSunday(chapter.end_date)) + 1,
+})

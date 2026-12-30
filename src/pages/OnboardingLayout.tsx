@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import './Onboarding.css'
 
-const TOTAL_STEPS = 6
+const TOTAL_STEPS = 5
 
 type Props = {
   step: number

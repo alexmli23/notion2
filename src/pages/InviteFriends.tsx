@@ -41,7 +41,7 @@ export default function InviteFriends() {
   if (!username) return null
 
   return (
-    <OnboardingLayout step={6} title="Bring a few friends">
+    <OnboardingLayout step={5} title="Bring a few friends">
       <p className="onboarding-text">
         Friends see your goals and prompt answers, never how your week went. Send them your link.
       </p>

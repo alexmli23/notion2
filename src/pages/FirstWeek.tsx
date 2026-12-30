@@ -77,7 +77,7 @@ export default function FirstWeek() {
   }
 
   return (
-    <OnboardingLayout step={5} title="Plan your first week">
+    <OnboardingLayout step={4} title="Plan your first week">
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -118,8 +118,14 @@ export default function FirstWeek() {
                 />
               </div>
             ))}
-            <button type="button" className="text-button" onClick={() => addGoal(section.id)}>
-              + Add goal
+            <button
+              type="button"
+              className="text-button add-goal"
+              title="Add a goal"
+              aria-label={`Add a ${section.name} goal`}
+              onClick={() => addGoal(section.id)}
+            >
+              +
             </button>
           </fieldset>
         ))}

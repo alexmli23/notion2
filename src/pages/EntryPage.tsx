@@ -1,22 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useParams, useSearchParams } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, Navigate, useLocation, useParams } from 'react-router'
 import { supabase } from '../lib/supabase'
-import {
-  ENTRY_COLUMNS,
-  SECTIONS,
-  goalsIn,
-  rateLevel,
-  rateOf,
-  stepsOf,
-  type Entry,
-  type Goal,
-  type Target,
-} from '../lib/entries'
+import { ENTRY_COLUMNS, rateLevel, rateOf, type Entry, type Target } from '../lib/entries'
 import { weekRange, weeksBetween } from '../lib/weeks'
-import { saveResult } from '../lib/results'
+import { savesSettled } from '../lib/saves'
+import { useEntryDraft } from '../lib/useEntryDraft'
 import CopyWeek from './CopyWeek'
 import EntryEditor from './EntryEditor'
-import MarkButtons from './MarkButtons'
 import RateFooter from './RateFooter'
 import './Home.css'
 import './Entry.css'
@@ -28,19 +18,23 @@ type Reaction = {
   goal_id: string | null
   user: { username: string }
 }
+type Comment = Reaction & { text: string; reply_to: string | null }
 type PageData = {
   entry: Entry
   reflection: string
   previous: Neighbor | null
   next: Neighbor | null
   kudos: Reaction[]
-  comments: (Reaction & { text: string })[]
+  comments: Comment[]
 }
+
+const COMMENT_COLUMNS = 'id, target, goal_id, text, reply_to, user:profiles(username)'
 
 async function loadEntry(id: string): Promise<PageData | 'signedOut' | 'missing'> {
   const { data: auth } = await supabase.auth.getSession()
   if (!auth.session) return 'signedOut'
   const userId = auth.session.user.id
+  await savesSettled()
 
   const { data, error } = await supabase
     .from('entries')
@@ -74,7 +68,7 @@ async function loadEntry(id: string): Promise<PageData | 'signedOut' | 'missing'
       .order('created_at'),
     supabase
       .from('comments')
-      .select('id, target, goal_id, text, user:profiles(username)')
+      .select(COMMENT_COLUMNS)
       .eq('entry_id', id)
       .order('created_at'),
   ])
@@ -92,80 +86,20 @@ async function loadEntry(id: string): Promise<PageData | 'signedOut' | 'missing'
   }
 }
 
-type Mark = (goalId: string, completed: boolean | null) => void
-
-function Goals({ entry, onMark }: { entry: Entry; onMark: Mark }) {
-  return (
-    <section className="card">
-      <div className="card-head">
-        <h2>This week's goals</h2>
-      </div>
-
-      {SECTIONS.map((section) => {
-        const goals = goalsIn(entry, section.id)
-        const reviewed = goals.some((g) => g.result)
-        return (
-          <div key={section.id} className="goal-group">
-            <div className="goal-group-head">
-              <h3 className="section-label">{section.name}</h3>
-              {reviewed && (
-                <span>{goals.filter((g) => g.result?.completed).length}/{goals.length}</span>
-              )}
-            </div>
-            {goals.length === 0 && <p className="muted section-empty">Nothing this week</p>}
-            <ul>
-              {goals.map((goal) => {
-                const steps = stepsOf(entry, goal.id)
-                return (
-                  <li key={goal.id}>
-                    <div className="goal">
-                      <span className="goal-text">{goal.text}</span>
-                      {steps.length > 0 && (
-                        <span className="goal-steps">
-                          {steps.filter((s) => s.result?.completed).length}/{steps.length} steps
-                        </span>
-                      )}
-                      <MarkButtons
-                        about={goal.text}
-                        completed={goal.result?.completed ?? null}
-                        onChange={(completed) => onMark(goal.id, completed)}
-                      />
-                    </div>
-                    {goal.note && <p className="goal-note"><small>Your note ·</small> {goal.note.text}</p>}
-                    {steps.length > 0 && (
-                      <ul className="steps">
-                        {steps.map((step) => (
-                          <li key={step.id}>
-                            <label className="step">
-                              <input
-                                type="checkbox"
-                                checked={step.result?.completed ?? false}
-                                onChange={(e) => onMark(step.id, e.target.checked)}
-                              />
-                              {step.result?.completed ? <s>{step.text}</s> : <span>{step.text}</span>}
-                            </label>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        )
-      })}
-
-      <RateFooter
-        results={entry.goals.filter((g) => !g.parent_id).map((g) => g.result?.completed ?? null)}
-      />
-    </section>
-  )
-}
-
 const listFormat = new Intl.ListFormat('en-GB', { type: 'conjunction' })
 
-function FromFriends({ entry, kudos, comments }: Pick<PageData, 'entry' | 'kudos' | 'comments'>) {
+function FromFriends({
+  entry,
+  kudos,
+  comments: loaded,
+}: Pick<PageData, 'entry' | 'kudos' | 'comments'>) {
+  const [comments, setComments] = useState(loaded)
+  const [replyingTo, setReplyingTo] = useState('')
+  const [removing, setRemoving] = useState('') // the reply being confirmed
+  const [reply, setReply] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
   const about = ({ target, goal_id }: Reaction) => {
     if (target === 'entry') return 'this week'
     if (target === 'prompt') return 'your prompt answer'
@@ -178,6 +112,61 @@ function FromFriends({ entry, kudos, comments }: Pick<PageData, 'entry' | 'kudos
     const group = kudosGroups.get(key) ?? { label: about(k), names: [] }
     group.names.push(k.user.username)
     kudosGroups.set(key, group)
+  }
+
+  async function sendReply(to: Comment) {
+    if (busy || !reply.trim()) return
+    setBusy(true)
+    setError('')
+    const { data, error: failed } = await supabase
+      .from('comments')
+      .insert({
+        entry_id: entry.id,
+        target: to.target,
+        goal_id: to.goal_id,
+        reply_to: to.id,
+        text: reply.trim(),
+      })
+      .select(COMMENT_COLUMNS)
+      .single()
+    setBusy(false)
+    if (failed) return setError(`We couldn't send that. ${failed.message}`)
+    setComments((all) => [...all, data as unknown as Comment])
+    setReply('')
+    setReplyingTo('')
+  }
+
+  async function remove(id: string) {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    const { error: failed } = await supabase.from('comments').delete().eq('id', id)
+    setBusy(false)
+    if (failed) return setError(`We couldn't delete that. ${failed.message}`)
+    setComments((all) => all.filter((c) => c.id !== id))
+    setRemoving('')
+  }
+
+  // You can only delete what you wrote, which on your own week is your replies
+  function replyButtons(id: string) {
+    return removing === id ? (
+      <div className="comment-actions">
+        Delete this reply?
+        <button type="button" className="link-button" onClick={() => setRemoving('')}>Keep</button>
+        <button type="button" className="link-button danger" onClick={() => remove(id)}>Delete</button>
+      </div>
+    ) : (
+      <div className="comment-actions">
+        <button
+          type="button"
+          className="link-button"
+          aria-label="Delete your reply"
+          onClick={() => setRemoving(id)}
+        >
+          Delete
+        </button>
+      </div>
+    )
   }
 
   return (
@@ -194,10 +183,49 @@ function FromFriends({ entry, kudos, comments }: Pick<PageData, 'entry' | 'kudos
           </span>
         </p>
       ))}
-      {comments.map((comment) => (
+      {error && <p className="entry-error" role="alert">{error}</p>}
+      {comments.filter((c) => !c.reply_to).map((comment) => (
         <div key={comment.id} className="friend-comment">
           <p>On {about(comment)}</p>
           <p><strong>{comment.user.username}</strong> {comment.text}</p>
+          <div className="comment-actions">
+            <button
+              type="button"
+              className="link-button"
+              aria-label={`Reply to ${comment.user.username}`}
+              onClick={() => {
+                setReplyingTo(replyingTo === comment.id ? '' : comment.id)
+                setReply('')
+              }}
+            >
+              Reply
+            </button>
+          </div>
+          {comments.filter((c) => c.reply_to === comment.id).map((answer) => (
+            <div key={answer.id} className="comment-reply">
+              <span><strong>You</strong> {answer.text}</span>
+              {replyButtons(answer.id)}
+            </div>
+          ))}
+          {replyingTo === comment.id && (
+            <form
+              className="thread-new"
+              onSubmit={(e) => {
+                e.preventDefault()
+                sendReply(comment)
+              }}
+            >
+              <input
+                autoFocus
+                aria-label={`Your reply to ${comment.user.username}`}
+                placeholder="Write a reply..."
+                maxLength={500}
+                value={reply}
+                onChange={(e) => setReply(e.target.value)}
+              />
+              <button type="submit" className="accept" disabled={busy}>Reply</button>
+            </form>
+          )}
         </div>
       ))}
       {kudos.length + comments.length === 0 && (
@@ -207,43 +235,104 @@ function FromFriends({ entry, kudos, comments }: Pick<PageData, 'entry' | 'kudos
   )
 }
 
+function EntryForm({ data }: { data: PageData }) {
+  const { entry, previous, next, kudos, comments } = data
+  const week = useEntryDraft(entry, data.reflection)
+  const { draft, shown, status, error, edit } = week
+  const rate = rateOf(shown)
+
+  return (
+    <main className="home entry-page">
+      <div className="entry-top">
+        <div className="top-title">
+          <div className="entry-title">
+            <h1>
+              <input
+                className="quiet-input"
+                aria-label="Week name"
+                maxLength={80}
+                value={draft.title}
+                onChange={(e) => edit({ title: e.target.value })}
+              />
+            </h1>
+            {rate !== null && <span className={`rate ${rateLevel(rate)}`}>{rate}%</span>}
+          </div>
+          <p className="entry-meta">
+            {weekRange(entry.week_start)} ·{' '}
+            {entry.chapter ? (
+              <Link to={`/chapter?id=${entry.chapter.id}`}>
+                {entry.chapter.name}, Week {weeksBetween(entry.chapter.start_date, entry.week_start) + 1}
+              </Link>
+            ) : (
+              'No chapter'
+            )}
+          </p>
+        </div>
+        <div className="entry-buttons">
+          <span className="save-status" role="status">
+            {status === 'saved' ? 'Saved' : status === 'saving' ? 'Saving…' : 'Not saved yet'}
+          </span>
+          <CopyWeek entry={shown} textLabel="Copy week" results />
+        </div>
+      </div>
+
+      {error && <p className="entry-error" role="alert">{error}</p>}
+
+      <div className="entry-grid">
+        <section className="card">
+          <div className="card-head">
+            <h2>This week's goals</h2>
+          </div>
+          <EntryEditor week={week} className="entry-goals" notes />
+          <RateFooter results={draft.goals.filter((g) => g.text.trim()).map((g) => g.completed)} />
+        </section>
+
+        <div className="entry-side">
+          <section className="card">
+            <h2><label htmlFor="reflection">Reflection</label></h2>
+            <textarea
+              id="reflection"
+              className="reflection"
+              rows={6}
+              maxLength={5000}
+              placeholder="How did the week go?"
+              value={draft.reflection}
+              onChange={(e) => edit({ reflection: e.target.value })}
+            />
+          </section>
+
+          {entry.prompt && (
+            <section className="prompt-card">
+              <h2 className="section-label"><label htmlFor="answer">Weekly prompt</label></h2>
+              <p className="prompt-question">{entry.prompt.question}</p>
+              <textarea
+                id="answer"
+                rows={4}
+                maxLength={2000}
+                placeholder="Start writing..."
+                value={draft.answer}
+                onChange={(e) => edit({ answer: e.target.value })}
+              />
+            </section>
+          )}
+
+          <FromFriends entry={shown} kudos={kudos} comments={comments} />
+        </div>
+      </div>
+
+      {(previous || next) && (
+        <nav className="neighbors" aria-label="Other weeks">
+          <span>{previous && <Link to={`/entry/${previous.id}`}>← {previous.title}</Link>}</span>
+          <span>{next && <Link to={`/entry/${next.id}`}>{next.title} →</Link>}</span>
+        </nav>
+      )}
+    </main>
+  )
+}
+
 function EntryView({ id }: { id: string }) {
   const [data, setData] = useState<PageData | null>(null)
   const [problem, setProblem] = useState<'' | 'signedOut' | 'missing' | 'failed'>('')
-  const [params, setParams] = useSearchParams()
-  const editing = params.has('edit')
-  const [reloads, setReloads] = useState(0)
-  const [markError, setMarkError] = useState('')
-  const marking = useRef(false)
-
-  function showResult(goalId: string, result: Goal['result']) {
-    setData((d) =>
-      d && {
-        ...d,
-        entry: {
-          ...d.entry,
-          goals: d.entry.goals.map((g) => (g.id === goalId ? { ...g, result } : g)),
-        },
-      },
-    )
-  }
-
-  // Shows the new mark right away, and puts the old one back if saving fails
-  async function mark(goalId: string, completed: boolean | null) {
-    const goal = data?.entry.goals.find((g) => g.id === goalId)
-    if (!goal || marking.current) return
-    marking.current = true
-    setMarkError('')
-    showResult(goalId, completed === null ? null : { completed })
-
-    const error = await saveResult(goalId, completed)
-    if (error) {
-      console.error(error)
-      showResult(goalId, goal.result)
-      setMarkError(`We couldn't save that. ${error.message}`)
-    }
-    marking.current = false
-  }
 
   useEffect(() => {
     let stale = false
@@ -260,10 +349,9 @@ function EntryView({ id }: { id: string }) {
     return () => {
       stale = true
     }
-  }, [id, reloads])
+  }, [id])
 
   if (problem === 'signedOut') return <Navigate to="/login" replace />
-
   if (problem) {
     return (
       <main className="home entry-page">
@@ -275,92 +363,11 @@ function EntryView({ id }: { id: string }) {
       </main>
     )
   }
-  if (!data) return null
-
-  const { entry, reflection, previous, next, kudos, comments } = data
-  if (editing) {
-    return (
-      <main className="home entry-page">
-        <EntryEditor
-          entry={entry}
-          reflection={reflection}
-          onDone={() => {
-            setData(null) // it's out of date until it reloads
-            setReloads((n) => n + 1)
-            setParams({}, { replace: true })
-          }}
-        />
-      </main>
-    )
-  }
-
-  const rate = rateOf(entry)
-  return (
-    <main className="home entry-page">
-      <div className="entry-top">
-        <div>
-          <div className="entry-title">
-            <h1>{entry.title}</h1>
-            {rate !== null && <span className={`rate ${rateLevel(rate)}`}>{rate}%</span>}
-          </div>
-          <p className="entry-meta">
-            {weekRange(entry.week_start)} ·{' '}
-            {entry.chapter ? (
-              <Link to={`/chapter?id=${entry.chapter.id}`}>
-                {entry.chapter.name}, Week {weeksBetween(entry.chapter.start_date, entry.week_start) + 1}
-              </Link>
-            ) : (
-              'No chapter'
-            )}
-          </p>
-        </div>
-        <div className="entry-buttons">
-          <button type="button" className="outline" onClick={() => setParams({ edit: '' }, { replace: true })}>
-            ✎ Edit
-          </button>
-          <CopyWeek entry={entry} textLabel="Copy week" results />
-        </div>
-      </div>
-
-      {markError && <p className="entry-error" role="alert">{markError}</p>}
-
-      <div className="entry-grid">
-        <Goals entry={entry} onMark={mark} />
-        <div className="entry-side">
-          <section className="card">
-            <div className="card-head">
-              <h2>Reflection</h2>
-            </div>
-            <p className={reflection ? 'reflection' : 'muted'}>
-              {reflection || 'Nothing written yet. Use ✎ Edit to add one.'}
-            </p>
-          </section>
-
-          {entry.prompt && entry.prompt_answer && (
-            <section className="prompt-card">
-              <div className="card-head">
-                <h2 className="section-label">Weekly prompt</h2>
-              </div>
-              <p className="prompt-question">{entry.prompt.question}</p>
-              <p>{entry.prompt_answer}</p>
-            </section>
-          )}
-
-          <FromFriends entry={entry} kudos={kudos} comments={comments} />
-        </div>
-      </div>
-
-      {(previous || next) && (
-        <nav className="neighbors" aria-label="Other weeks">
-          <span>{previous && <Link to={`/entry/${previous.id}`}>← {previous.title}</Link>}</span>
-          <span>{next && <Link to={`/entry/${next.id}`}>{next.title} →</Link>}</span>
-        </nav>
-      )}
-    </main>
-  )
+  return data && <EntryForm data={data} />
 }
 
 export default function EntryPage() {
   const { id = '' } = useParams()
-  return <EntryView key={id} id={id} />
+  const { key } = useLocation() // opening a notification for this same week reloads it
+  return <EntryView key={`${id} ${key}`} id={id} />
 }

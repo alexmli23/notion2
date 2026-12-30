@@ -178,7 +178,15 @@ function ChapterGoals({ chapterId, initial }: { chapterId: string; initial: Chap
                 value={drafts[section.id] ?? ''}
                 onChange={(e) => setDrafts((d) => ({ ...d, [section.id]: e.target.value }))}
               />
-              <button type="submit" className="outline" disabled={busy}>Add</button>
+              <button
+                type="submit"
+                className="add-goal"
+                title="Add this goal"
+                aria-label={`Add this ${section.name} goal`}
+                disabled={busy}
+              >
+                +
+              </button>
             </form>
           </div>
         )

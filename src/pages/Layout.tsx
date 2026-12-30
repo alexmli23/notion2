@@ -5,11 +5,12 @@ import { toSunday, todayIn } from '../lib/onboarding'
 import { formatDate, weeksBetween } from '../lib/weeks'
 import Branch, { type ChapterProgress } from './Branch'
 import type { LayoutContext } from '../lib/layout'
+import Notifications from './Notifications'
 import UserMenu, { type MenuProfile } from './UserMenu'
 import { HomeIcon } from './icons'
 import './Layout.css'
 
-type Account = { profile: MenuProfile; today: string; progress: ChapterProgress | null }
+type Account = { id: string; profile: MenuProfile; today: string; progress: ChapterProgress | null }
 
 async function loadAccount(): Promise<Account | null> {
   const { data: auth } = await supabase.auth.getSession()
@@ -17,7 +18,7 @@ async function loadAccount(): Promise<Account | null> {
   const id = auth.session.user.id
   const { data: profile } = await supabase
     .from('profiles')
-    .select('username, display_name, avatar_url, bio, location, time_zone, created_at')
+    .select('username, time_zone, created_at')
     .eq('id', id)
     .maybeSingle()
   if (!profile) return null
@@ -31,8 +32,9 @@ async function loadAccount(): Promise<Account | null> {
     .order('start_date', { ascending: false })
     .limit(1)
     .maybeSingle()
-  if (!chapter) return { profile, today, progress: null }
+  if (!chapter) return { id, profile, today, progress: null }
   return {
+    id,
     profile,
     today,
     progress: {
@@ -82,7 +84,14 @@ export default function Layout() {
             </>
           )}
           {account && (
-            <UserMenu profile={account.profile} hasChapter={account.progress !== null} onLogOut={logOut} />
+            <>
+              <Notifications key={account.id} userId={account.id} />
+              <UserMenu
+                profile={account.profile}
+                hasChapter={account.progress !== null}
+                onLogOut={logOut}
+              />
+            </>
           )}
         </div>
       </header>

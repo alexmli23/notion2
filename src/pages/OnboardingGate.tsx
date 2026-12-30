@@ -22,7 +22,7 @@ export default function OnboardingGate() {
 
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, username, display_name, bio, location, avatar_url, time_zone, onboarding_step')
+        .select('id, username, time_zone, onboarding_step')
         .eq('id', auth.session.user.id)
         .maybeSingle()
       if (stale) return

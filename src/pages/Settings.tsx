@@ -1,17 +1,15 @@
-import { useEffect, useState, type ChangeEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, useOutletContext } from 'react-router'
 import { supabase } from '../lib/supabase'
-import { nameOf, type Person } from '../lib/entries'
 import type { LayoutContext } from '../lib/layout'
 import { STEP_PATHS } from '../lib/onboarding'
-import { PHOTO_TYPES, photoProblem, uploadPhoto } from '../lib/photo'
 import { USERNAME_PATTERN, useAvailability } from '../lib/username'
 import './Home.css'
 import './Entry.css'
 
 const MIN_PASSWORD = 8
 
-type Account = Person & { id: string; email: string }
+type Account = { id: string; email: string; username: string }
 type Note = { kind: '' | 'good' | 'bad'; text: string }
 type SectionProps = { account: Account; onChange: (change: Partial<Account>) => void }
 
@@ -25,7 +23,7 @@ async function loadAccount(): Promise<Account | string> {
   const { user } = auth.session
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, username, display_name, avatar_url, onboarding_step')
+    .select('id, username, onboarding_step')
     .eq('id', user.id)
     .maybeSingle()
   if (error) throw error
@@ -35,90 +33,11 @@ async function loadAccount(): Promise<Account | string> {
     id: data.id,
     email: user.email ?? '',
     username: data.username,
-    display_name: data.display_name,
-    avatar_url: data.avatar_url,
   }
 }
 
 function NoteLine({ note }: { note: Note }) {
   return <p className={`settings-note ${note.kind}`} role="status">{note.text}</p>
-}
-
-function PhotoSection({ account, onChange }: SectionProps) {
-  const [photo, setPhoto] = useState<File | null>(null)
-  const [preview, setPreview] = useState('')
-  const [note, setNote] = useState(NO_NOTE)
-  const [saving, setSaving] = useState(false)
-
-  useEffect(() => () => URL.revokeObjectURL(preview), [preview])
-
-  function choose(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    e.target.value = '' // so the same photo can be picked again
-    if (!file) return
-    const problem = photoProblem(file)
-    if (problem) return setNote(bad(problem))
-    setNote(NO_NOTE)
-    setPhoto(file)
-    setPreview(URL.createObjectURL(file))
-  }
-
-  function clear() {
-    setPhoto(null)
-    setPreview('')
-  }
-
-  async function save() {
-    if (!photo) return
-    setSaving(true)
-    setNote(NO_NOTE)
-    try {
-      const avatar_url = await uploadPhoto(account.id, photo)
-      const { error } = await supabase.from('profiles').update({ avatar_url }).eq('id', account.id)
-      if (error) throw error
-      onChange({ avatar_url })
-      clear()
-      setNote(good('Photo updated.'))
-    } catch (err) {
-      console.error(err)
-      setNote(bad("We couldn't save your photo. Try again."))
-    }
-    setSaving(false)
-  }
-
-  const shown = preview || account.avatar_url
-  return (
-    <section className="card">
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (!saving) save()
-        }}
-      >
-        <h2>Profile picture</h2>
-        <div className="settings-photo">
-          {shown
-            ? <img src={shown} alt={preview ? 'Your new photo' : 'Your photo'} />
-            : <span aria-hidden="true">{nameOf(account)[0].toUpperCase()}</span>}
-          <label className="outline file-button">
-            Choose a photo
-            <input type="file" accept={PHOTO_TYPES.join(',')} disabled={saving} onChange={choose} />
-          </label>
-          {photo && (
-            <>
-              <button type="submit" className="accept" disabled={saving}>
-                {saving ? 'Saving…' : 'Save photo'}
-              </button>
-              <button type="button" className="link-button" disabled={saving} onClick={clear}>
-                Cancel
-              </button>
-            </>
-          )}
-        </div>
-        <NoteLine note={note.text ? note : { kind: '', text: 'JPG, PNG or WebP, under 5 MB.' }} />
-      </form>
-    </section>
-  )
 }
 
 function UsernameSection({ account, onChange }: SectionProps) {
@@ -324,7 +243,6 @@ export default function Settings() {
       )}
       {account && (
         <>
-          <PhotoSection account={account} onChange={change} />
           <UsernameSection account={account} onChange={change} />
           <PasswordSection account={account} />
         </>

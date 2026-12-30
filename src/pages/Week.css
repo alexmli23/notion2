@@ -57,7 +57,7 @@
 }
 
 /* Step 3 */
-.plan-group { margin-top: 16px; }
+.home h2 + .plan-group { margin-top: 16px; }
 .plan-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
 .plan-row .link-button { flex: none; font-size: 13px; }
 .plan-step { padding-left: 24px; }
@@ -74,7 +74,6 @@
 }
 
 .home .remove:hover { background: var(--hover); color: var(--ink); }
-.home .add-goal { margin-top: 8px; }
 .home .week-title { margin-top: 8px; font-size: 16px; }
 .prompt-answer { white-space: pre-wrap; }
 .review-text { min-width: 0; overflow-wrap: anywhere; }

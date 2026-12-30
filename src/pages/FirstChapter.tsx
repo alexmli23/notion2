@@ -69,7 +69,7 @@ export default function FirstChapter() {
   }
 
   return (
-    <OnboardingLayout step={4} title="Start your first chapter">
+    <OnboardingLayout step={3} title="Start your first chapter">
       <p className="onboarding-text">
         A chapter is a stretch of time you're working through, like a semester, a training block or a
         season at work. Your weeks live inside it. You can skip this and set it up later.
@@ -124,7 +124,7 @@ export default function FirstChapter() {
         {error && <p className="onboarding-error" role="alert">{error}</p>}
 
         <div className="onboarding-actions">
-          <button type="button" className="secondary" onClick={() => navigate(STEP_PATHS[3])}>
+          <button type="button" className="secondary" onClick={() => navigate(STEP_PATHS[2])}>
             Back
           </button>
           <div className="onboarding-next">

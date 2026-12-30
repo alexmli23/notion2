@@ -11,14 +11,16 @@ import {
 } from '../lib/entries'
 import { STEP_PATHS, toSunday, todayIn } from '../lib/onboarding'
 import { saveResult } from '../lib/results'
+import { savesSettled } from '../lib/saves'
 import { weekText } from '../lib/share'
 import { markInDraft, weekDraftKey } from '../lib/weekDraft'
 import { formatDate, weeksBetween } from '../lib/weeks'
 import Avatar from './Avatar'
 import CopyWeek from './CopyWeek'
 import FriendEntry from './FriendEntry'
+import ThisWeek from './ThisWeek'
 import TopCard from './TopCard'
-import { CheckIcon, CopyIcon, CrossIcon, PencilIcon } from './icons'
+import { CheckIcon, CopyIcon, CrossIcon } from './icons'
 import './Home.css'
 import './Entry.css'
 
@@ -38,6 +40,7 @@ type HomeData = {
   sunday: string
   chapters: Chapter[]
   entries: Entry[]
+  reflection: string // on this week, if it's posted
   friendEntries: Entry[]
   friendships: Friendship[]
 }
@@ -52,7 +55,7 @@ async function loadHome(): Promise<HomeData | string> {
   const { data: me, error: profileError } = await supabase
     .from('profiles')
     .select(
-      'id, username, display_name, avatar_url, time_zone, onboarding_step',
+      'id, username, time_zone, onboarding_step',
     )
     .eq('id', userId)
     .maybeSingle()
@@ -64,6 +67,7 @@ async function loadHome(): Promise<HomeData | string> {
   }
   if (STEP_PATHS[me.onboarding_step]) return STEP_PATHS[me.onboarding_step]
 
+  await savesSettled()
   const today = todayIn(me.time_zone)
   const sunday = toSunday(today)
 
@@ -92,12 +96,25 @@ async function loadHome(): Promise<HomeData | string> {
   const failed = chapters.error || entries.error || friendEntries.error || friendships.error
   if (failed) throw failed
 
+  const latest = entries.data?.[0]
+  let reflection = ''
+  if (latest?.week_start === sunday) {
+    const { data, error } = await supabase
+      .from('entry_reflections')
+      .select('text')
+      .eq('entry_id', latest.id)
+      .maybeSingle()
+    if (error) throw error
+    reflection = data?.text ?? ''
+  }
+
   return {
     profile: me as Profile,
     today,
     sunday,
     chapters: chapters.data as Chapter[],
     entries: entries.data as unknown as Entry[],
+    reflection,
     friendEntries: friendEntries.data as unknown as Entry[],
     friendships: friendships.data as unknown as Friendship[],
   }
@@ -187,9 +204,6 @@ function Log({ entries, chapters, posted }: LogProps) {
                         : <span className={`rate ${rateLevel(rate)}`}>{rate}%</span>}
                   </td>
                   <td className="log-actions">
-                    <Link to={`/entry/${entry.id}?edit`} aria-label={`Edit ${entry.title}`} title="Edit">
-                      <PencilIcon />
-                    </Link>
                     <CopyIconButton entry={entry} />
                   </td>
                 </tr>
@@ -275,7 +289,7 @@ export default function Home() {
   if (redirect) return <Navigate to={redirect} replace />
   if (!data) return error ? <p className="home" role="alert">{error}</p> : null
 
-  const { profile, today, sunday, chapters, entries, friendEntries, friendships } = data
+  const { profile, today, sunday, chapters, entries, reflection, friendEntries, friendships } = data
   const posted = entries.some((entry) => entry.week_start === sunday)
   const latest = entries[0] as Entry | undefined
   const justSaved = posted && Boolean(location.state?.weekSaved)
@@ -321,7 +335,21 @@ export default function Home() {
       )}
 
       <div className="home-grid">
-        <TopCard entry={latest} posted={posted} today={today} onMark={mark} />
+        {posted && latest ? (
+          <ThisWeek
+            key={latest.id}
+            entry={latest}
+            reflection={reflection}
+            today={today}
+            onSaved={(saved) =>
+              setData((d) =>
+                d && { ...d, entries: d.entries.map((e) => (e.id === saved.id ? saved : e)) },
+              )
+            }
+          />
+        ) : (
+          <TopCard entry={latest} onMark={mark} />
+        )}
 
         <Log entries={entries} chapters={chapters} posted={posted} />
 

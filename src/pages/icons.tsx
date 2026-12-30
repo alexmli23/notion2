@@ -4,9 +4,6 @@ function Icon({ children }: { children: ReactNode }) {
   return <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">{children}</svg>
 }
 
-export const PencilIcon = () => (
-  <Icon><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4" /></Icon>
-)
 export const CopyIcon = () => (
   <Icon><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H3V3h12v2" /></Icon>
 )
@@ -24,3 +21,6 @@ export const HalfIcon = () => (
   <Icon><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor" /></Icon>
 )
 export const TrashIcon = () => <Icon><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" /></Icon>
+export const BellIcon = () => (
+  <Icon><path d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4zM10 21h4" /></Icon>
+)

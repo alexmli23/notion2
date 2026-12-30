@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Navigate } from 'react-router'
 import { supabase } from '../lib/supabase'
-import { nameOf, type Person } from '../lib/entries'
+import type { Person } from '../lib/entries'
 import { STEP_PATHS } from '../lib/onboarding'
 import Avatar from './Avatar'
 import InviteLink from './InviteLink'
@@ -25,8 +25,8 @@ async function loadFriends(): Promise<PageData | string> {
     supabase.from('profiles').select('username, onboarding_step').eq('id', userId).maybeSingle(),
     supabase.from('friendships').select(
       `requester_id, addressee_id, status,
-       requester:profiles!friendships_requester_id_fkey(username, display_name, avatar_url),
-       addressee:profiles!friendships_addressee_id_fkey(username, display_name, avatar_url)`,
+       requester:profiles!friendships_requester_id_fkey(username),
+       addressee:profiles!friendships_addressee_id_fkey(username)`,
     ),
   ])
   if (me.error || friendships.error) throw me.error ?? friendships.error
@@ -98,10 +98,7 @@ export default function Friends() {
   const row = (person: Person, buttons: ReactNode) => (
     <li key={person.username}>
       <Avatar person={person} />
-      <span className="friend-name">
-        <strong>{nameOf(person)}</strong>
-        <span className="muted">@{person.username}</span>
-      </span>
+      <strong className="friend-name">@{person.username}</strong>
       {buttons}
     </li>
   )

@@ -6,11 +6,12 @@ import Avatar from './Avatar'
 import './Entry.css'
 
 type Reaction = { id: string; target: Target; goal_id: string | null }
-type Comment = Reaction & { text: string }
+type Comment = Reaction & { text: string; reply_to: string | null }
 
 const keyOf = (target: Target, goalId: string | null) => goalId ?? target
 
-// A friend's week in a pop-up. Kudos and comments shown here are only your own.
+// A friend's week in a pop-up. The kudos and comments here are your own,
+// plus your friend's replies to you.
 export default function FriendEntry({ entry, onClose }: { entry: Entry; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   const [kudos, setKudos] = useState<Reaction[]>([])
@@ -33,7 +34,7 @@ export default function FriendEntry({ entry, onClose }: { entry: Entry; onClose:
         supabase.from('kudos').select('id, target, goal_id').eq('entry_id', entry.id),
         supabase
           .from('comments')
-          .select('id, target, goal_id, text')
+          .select('id, target, goal_id, text, reply_to')
           .eq('entry_id', entry.id)
           .order('created_at'),
       ])
@@ -80,7 +81,7 @@ export default function FriendEntry({ entry, onClose }: { entry: Entry; onClose:
     const { data, error: failed } = await supabase
       .from('comments')
       .insert({ entry_id: entry.id, target, goal_id: goalId, text: draft.trim() })
-      .select('id, target, goal_id, text')
+      .select('id, target, goal_id, text, reply_to')
       .single()
     if (failed) {
       setError(failed.message)
@@ -95,7 +96,7 @@ export default function FriendEntry({ entry, onClose }: { entry: Entry; onClose:
     setError('')
     const { error: failed } = await supabase.from('comments').delete().eq('id', id)
     if (failed) setError(failed.message)
-    else setComments((all) => all.filter((c) => c.id !== id))
+    else setComments((all) => all.filter((c) => c.id !== id && c.reply_to !== id))
   }
 
   function actions(target: Target, goalId: string | null, about: string) {
@@ -145,13 +146,20 @@ export default function FriendEntry({ entry, onClose }: { entry: Entry; onClose:
         }}
       >
         {comments
-          .filter((c) => keyOf(c.target, c.goal_id) === key)
+          .filter((c) => !c.reply_to && keyOf(c.target, c.goal_id) === key)
           .map((comment) => (
-            <div key={comment.id} className="thread-comment">
-              <span>{comment.text}</span>
-              <button type="button" className="link-button" onClick={() => deleteComment(comment.id)}>
-                Delete
-              </button>
+            <div key={comment.id}>
+              <div className="thread-comment">
+                <span>{comment.text}</span>
+                <button type="button" className="link-button" onClick={() => deleteComment(comment.id)}>
+                  Delete
+                </button>
+              </div>
+              {comments.filter((c) => c.reply_to === comment.id).map((reply) => (
+                <div key={reply.id} className="comment-reply">
+                  <strong>{friend}</strong> {reply.text}
+                </div>
+              ))}
             </div>
           ))}
         <div className="thread-new">

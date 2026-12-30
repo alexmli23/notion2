@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { nameOf, type Person } from '../lib/entries'
+import type { Person } from '../lib/entries'
 import { THEMES, savedTheme, setTheme, type Theme } from '../lib/theme'
+import { useDismiss } from '../lib/useDismiss'
 import { MoonIcon, ScreenIcon, SunIcon } from './icons'
 
 const THEME_ICONS = { light: SunIcon, dark: MoonIcon, system: ScreenIcon }
 
-export type MenuProfile = Person & { bio: string | null; location: string | null; created_at: string }
+export type MenuProfile = Person & { created_at: string }
 
 type Props = { profile: MenuProfile; hasChapter: boolean; onLogOut: () => void }
 
@@ -15,23 +16,7 @@ export default function UserMenu({ profile, hasChapter, onLogOut }: Props) {
   const [open, setOpen] = useState(false)
   const [theme, setCurrent] = useState<Theme>(savedTheme)
 
-  useEffect(() => {
-    if (!open) return
-    const onPointer = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      setOpen(false)
-      ref.current?.querySelector('button')?.focus()
-    }
-    document.addEventListener('pointerdown', onPointer)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onPointer)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
+  useDismiss(ref, open, useCallback(() => setOpen(false), []))
 
   return (
     <div className="user-menu" ref={ref}>
@@ -42,19 +27,17 @@ export default function UserMenu({ profile, hasChapter, onLogOut }: Props) {
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        {profile.avatar_url
-          ? <img src={profile.avatar_url} alt="" />
-          : <span aria-hidden="true">{nameOf(profile)[0].toUpperCase()}</span>}
+        <span aria-hidden="true">{profile.username[0].toUpperCase()}</span>
       </button>
       {open && (
         <div className="menu">
-          <strong>{nameOf(profile)}</strong>
-          <small>@{profile.username}</small>
-          <ul>
-            {profile.bio && <li>{profile.bio}</li>}
-            {profile.location && <li>{profile.location}</li>}
-            <li>User since {new Date(profile.created_at).getFullYear()}</li>
-          </ul>
+          <strong>@{profile.username}</strong>
+          <small className="joined">
+            Joined{' '}
+            {new Date(profile.created_at).toLocaleDateString('en-US', {
+              month: 'short', day: 'numeric', year: 'numeric',
+            })}
+          </small>
           <small>Appearance</small>
           <div className="menu-themes" role="group" aria-label="Appearance">
             {THEMES.map((name) => {

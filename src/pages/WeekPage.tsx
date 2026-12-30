@@ -347,7 +347,7 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
               </h3>
 
               {goals.map((goal, i) => (
-                <div key={goal.key}>
+                <div key={goal.key} className="plan-goal">
                   <div className="plan-row">
                     <input
                       aria-label={`${section.name} goal ${i + 1}`}
@@ -357,6 +357,19 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
                       value={goal.text}
                       onChange={(e) => editGoal(goal.key, { text: e.target.value })}
                     />
+                    <button
+                      type="button"
+                      className="add-step"
+                      title="Add a sub-goal"
+                      aria-label={`Add a sub-goal to ${goal.text || 'this goal'}`}
+                      onClick={() => {
+                        const step = { key: crypto.randomUUID(), text: '' }
+                        editGoal(goal.key, { steps: [...goal.steps, step] })
+                        setFocusKey(step.key)
+                      }}
+                    >
+                      +
+                    </button>
                     <button
                       type="button"
                       className="remove"
@@ -395,31 +408,21 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
                       </button>
                     </div>
                   ))}
-                  <button
-                    type="button"
-                    className="link-button add-step"
-                    aria-label={`Add a sub-goal to ${goal.text || 'this goal'}`}
-                    onClick={() => {
-                      const step = { key: crypto.randomUUID(), text: '' }
-                      editGoal(goal.key, { steps: [...goal.steps, step] })
-                      setFocusKey(step.key)
-                    }}
-                  >
-                    + Sub-goal
-                  </button>
                 </div>
               ))}
 
               <button
                 type="button"
-                className="link-button add-goal"
+                className="add-goal"
+                title="Add a goal"
+                aria-label={`Add a ${section.name} goal`}
                 onClick={() => {
                   const goal = newGoal()
                   setGoals(section.id, [...goals, goal])
                   setFocusKey(goal.key)
                 }}
               >
-                + Add goal
+                +
               </button>
             </div>
           )

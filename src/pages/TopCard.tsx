@@ -1,18 +1,15 @@
 import { Link } from 'react-router'
 import { SECTIONS, goalsIn, stepsOf, type Entry } from '../lib/entries'
-import { dayOfWeek } from '../lib/onboarding'
 import { weekRange } from '../lib/weeks'
-import CopyWeek from './CopyWeek'
 import MarkButtons from './MarkButtons'
 
 type Props = {
-  entry: Entry | undefined // this week if it's posted, otherwise the last one
-  posted: boolean
-  today: string
+  entry: Entry | undefined // the last week you posted
   onMark: (goalId: string, completed: boolean | null) => void
 }
 
-export default function TopCard({ entry, posted, today, onMark }: Props) {
+// Last week's goals, until this week is planned
+export default function TopCard({ entry, onMark }: Props) {
   if (!entry) {
     return (
       <section className="card top-card top-card-head">
@@ -22,31 +19,16 @@ export default function TopCard({ entry, posted, today, onMark }: Props) {
     )
   }
 
-  const goals = entry.goals.filter((g) => !g.parent_id)
-  const done = goals.filter((g) => g.result?.completed).length
-  const daysLeft = 6 - dayOfWeek(today)
-
   return (
     <section className="card top-card">
       <div className="top-card-head">
         <div>
           <p className="section-label">
-            {posted ? 'This week' : 'Up for review'} · {weekRange(entry.week_start)}
+            Up for review · {weekRange(entry.week_start)}
           </p>
           <h2>{entry.title}</h2>
         </div>
-        {posted ? (
-          <div className="top-card-done">
-            <span className="muted">
-              {done} of {goals.length} done ·{' '}
-              {daysLeft === 0 ? 'last day' : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`}
-            </span>
-            <Link className="outline" to={`/entry/${entry.id}?edit`}>Edit</Link>
-            <CopyWeek entry={entry} textLabel="Copy" results={false} image={false} />
-          </div>
-        ) : (
-          <Link className="add-button" to="/week/new">Review and plan</Link>
-        )}
+        <Link className="add-button" to="/week/new">Review and plan</Link>
       </div>
 
       <div className="top-sections">

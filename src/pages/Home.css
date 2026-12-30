@@ -128,7 +128,7 @@
 .log-week { white-space: nowrap; }
 .log-week .muted { display: block; font-size: 12px; }
 
-.log-entry { color: var(--ink); font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
+.log-entry { color: var(--ink); font-weight: 500; text-decoration: none; overflow-wrap: break-word; }
 
 .log-entry:hover { text-decoration: underline; }
 .log-date { display: block; color: var(--ink-muted); font-size: 12px; }
@@ -238,7 +238,7 @@
 /* Top card */
 .top-card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 .top-card-head p a { color: inherit; }
-.top-sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px 20px; margin-top: 16px; }
+.top-sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 28px 56px; margin-top: 16px; }
 .top-goal { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
 .top-goal > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .top-goal.marked > span { color: var(--ink-muted); }
@@ -294,4 +294,5 @@
 .top-card .section-label + h2 { margin-top: 6px; font-size: 24px; }
 .home .banner-close { display: grid; padding: 8px; border: 0; background: none; color: inherit; }
 
-@media (max-width: 560px) { .log-chapter { display: none; } .log-table .log-entry { overflow-wrap: normal; } .log-actions { padding-left: 0 !important; } }
+@media (max-width: 560px) { .log-chapter { display: none; } .log-actions { padding-left: 0 !important; } }
+@media (max-width: 560px) { .top-card-done { width: 100%; gap: 8px; } .top-card-done .muted { flex: 1; } }

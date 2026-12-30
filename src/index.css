@@ -18,6 +18,8 @@
   --accent-text: light-dark(#2f5f48, #a5d0b8);
   --accent-soft: light-dark(#eaf3ee, #1d2b24);
 
+  --subgoal: light-dark(#8a5526, #dcb185); /* bark brown, so sub-goals stand apart from goals */
+
   --good: #1c7c4c;
   --good-soft: light-dark(#e3f2e9, #17301f);
   --good-text: light-dark(#175c36, #93d9ae);

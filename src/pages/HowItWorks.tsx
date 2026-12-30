@@ -12,10 +12,10 @@ export default function HowItWorks() {
 
   async function next() {
     setSaving(true)
-    const message = await saveStep(3)
+    const message = await saveStep(4)
     setSaving(false)
     if (message) setError(message)
-    else navigate(STEP_PATHS[3])
+    else navigate(STEP_PATHS[4])
   }
 
   return (

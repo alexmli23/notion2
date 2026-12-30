@@ -4,10 +4,6 @@ import { supabase } from './supabase'
 export type Profile = {
   id: string
   username: string
-  display_name: string | null
-  bio: string | null
-  location: string | null
-  avatar_url: string | null
   time_zone: string
   onboarding_step: number
 }
@@ -22,7 +18,7 @@ export const useOnboarding = () => useOutletContext<OnboardingContext>()
 
 export const STEP_PATHS: Record<number, string> = {
   2: '/onboarding/how-it-works',
-  3: '/onboarding/profile',
+  3: '/onboarding/chapter', // was profile setup; some accounts may have stopped there
   4: '/onboarding/chapter',
   5: '/onboarding/first-week',
 }

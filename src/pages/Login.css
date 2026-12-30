@@ -135,3 +135,7 @@
 }
 
 .login-footer { margin: 32px 0 0; color: var(--ink-muted); font-size: 14px; }
+.login-note { margin: 0 0 24px; color: var(--ink-muted); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.login-note strong { color: var(--ink); font-weight: 500; }
+.login button:disabled { opacity: 0.6; cursor: default; }
+.login input[hidden] { display: none; }

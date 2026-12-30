@@ -2,8 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { weekRange } from '../lib/weeks'
 import { SECTIONS, goalsIn, stepsOf, type Entry } from '../lib/entries'
+import { TrashIcon } from './icons'
+import MarkButtons from './MarkButtons'
 
-type StepDraft = { key: string; id: string | null; text: string; completed: boolean }
+// New goals and steps get their id here, so saving again updates them instead of adding copies
+type StepDraft = { id: string; text: string; completed: boolean }
 type GoalDraft = {
   id: string
   section: string
@@ -18,7 +21,7 @@ type Props = {
   onDone: () => void
 }
 
-type Draft = { title: string; reflection: string; goals: GoalDraft[] }
+type Draft = { title: string; reflection: string; goals: GoalDraft[]; removed: string[] }
 
 const SAVE_DELAY = 800
 
@@ -32,31 +35,28 @@ export default function EntryEditor({ entry, reflection: savedReflection, onDone
       text: goal.text,
       completed: goal.result?.completed ?? null,
       steps: stepsOf(entry, goal.id).map((step) => ({
-        key: step.id,
         id: step.id,
         text: step.text,
         completed: step.result?.completed ?? false,
       })),
     })),
+    removed: [],
   }))
   const { title, reflection, goals } = draft
+  const [added, setAdded] = useState('') // the row to put the cursor in
+  const [removing, setRemoving] = useState('') // the goal being confirmed
   const [error, setError] = useState('')
   const [status, setStatus] = useState<'saved' | 'waiting' | 'saving'>('saved')
 
   const latest = useRef(draft)
   const saved = useRef(draft) // the last draft the database accepted
   const running = useRef<Promise<boolean> | null>(null)
-  const broken = useRef(false) // saving again could add steps twice
-
-  // Every change goes through here, so latest is always what's on screen
-  const change = useCallback((next: (d: Draft) => Draft) => {
-    latest.current = next(latest.current)
-    setDraft(latest.current)
-  }, [])
+  const stored = useRef(new Set(entry.goals.map((g) => g.id))) // goals and steps the database has
 
   const edit = (changes: Partial<Draft>) => {
     setStatus('waiting')
-    change((d) => ({ ...d, ...changes }))
+    latest.current = { ...latest.current, ...changes } // always what's on screen
+    setDraft(latest.current)
   }
 
   const editGoal = (id: string, changes: Partial<GoalDraft>) =>
@@ -64,75 +64,44 @@ export default function EntryEditor({ entry, reflection: savedReflection, onDone
       goals: latest.current.goals.map((g) => (g.id === id ? { ...g, ...changes } : g)),
     })
 
-  const editStep = (goal: GoalDraft, key: string, changes: Partial<StepDraft>) =>
-    editGoal(goal.id, { steps: goal.steps.map((s) => (s.key === key ? { ...s, ...changes } : s)) })
+  const editStep = (goal: GoalDraft, id: string, changes: Partial<StepDraft>) =>
+    editGoal(goal.id, { steps: goal.steps.map((s) => (s.id === id ? { ...s, ...changes } : s)) })
 
-  // Saves one draft. New steps then get their ids, so the next save updates them.
   const saveOnce = useCallback(async (sent: Draft): Promise<string> => {
-    const items = sent.goals.map(({ id, text, completed, steps }) => ({
-      id,
-      text,
-      completed,
-      steps: steps.filter((s) => s.id || s.text.trim()),
-    }))
+    // Rows that are new and still empty wait until something is typed
+    const filled = (row: { id: string; text: string }) =>
+      stored.current.has(row.id) || Boolean(row.text.trim())
+    const goals = sent.goals
+      .filter(filled)
+      .map((goal) => ({ ...goal, steps: goal.steps.filter(filled) }))
     const { error: failed } = await supabase.rpc('save_entry', {
       target_entry: entry.id,
       new_title: sent.title,
       new_reflection: sent.reflection,
-      items: items.map((goal) => ({
-        ...goal,
-        steps: goal.steps.map((s) => ({ id: s.id, text: s.text, completed: s.completed })),
-      })),
+      items: [...sent.removed.map((id) => ({ id, deleted: true })), ...goals],
     })
     if (failed) return failed.message
-
-    if (items.some((goal) => goal.steps.some((s) => !s.id))) {
-      const { data, error: loadError } = await supabase
-        .from('goals')
-        .select('id, parent_id, text, position')
-        .in('parent_id', items.map((goal) => goal.id))
-        .order('position')
-      const ids = new Map<string, string>()
-      for (const goal of items) {
-        const stored = (data ?? []).filter((s) => s.parent_id === goal.id)
-        const known = new Set(goal.steps.map((s) => s.id))
-        const added = stored.filter((s) => !known.has(s.id))
-        for (const step of goal.steps.filter((s) => !s.id)) {
-          const i = added.findIndex((s) => s.text.trim() === step.text.trim())
-          if (i >= 0) ids.set(step.key, added.splice(i, 1)[0].id)
-        }
-      }
-      const missing = items.some((goal) => goal.steps.some((s) => !s.id && !ids.has(s.key)))
-      if (loadError || missing) {
-        broken.current = true
-        return 'Your changes were saved, but refresh the page before editing more.'
-      }
-      const withIds = (d: Draft): Draft => ({
-        ...d,
-        goals: d.goals.map((goal) => ({
-          ...goal,
-          steps: goal.steps.map((s) => ({ ...s, id: s.id ?? ids.get(s.key) ?? null })),
-        })),
-      })
-      const current = latest.current === sent
-      change(withIds)
-      saved.current = current ? latest.current : withIds(sent)
-    } else {
-      saved.current = sent
+    for (const goal of goals) {
+      stored.current.add(goal.id)
+      for (const step of goal.steps) stored.current.add(step.id)
     }
+    saved.current = sent
     return ''
-  }, [entry.id, change])
+  }, [entry.id])
 
   /** Saves until nothing is left to save. Resolves to whether it worked. */
   const save = useCallback((): Promise<boolean> => {
     if (running.current) return running.current
     const run = async () => {
       while (latest.current !== saved.current) {
-        if (broken.current) return false
         const sent = latest.current
         const blank =
           !sent.title.trim() ||
-          sent.goals.some((g) => !g.text.trim() || g.steps.some((s) => s.id && !s.text.trim()))
+          sent.goals.some(
+            (g) =>
+              (!g.text.trim() && (stored.current.has(g.id) || g.steps.some((s) => s.text.trim()))) ||
+              g.steps.some((s) => stored.current.has(s.id) && !s.text.trim()),
+          )
         if (blank) {
           setError('Not saved yet: the week name, goals and steps need some text.')
           return false
@@ -181,10 +150,25 @@ export default function EntryEditor({ entry, reflection: savedReflection, onDone
     }
   }, [save])
 
-  const addStep = (goal: GoalDraft) =>
-    editGoal(goal.id, {
-      steps: [...goal.steps, { key: crypto.randomUUID(), id: null, text: '', completed: false }],
+  const addStep = (goal: GoalDraft) => {
+    const step = { id: crypto.randomUUID(), text: '', completed: false }
+    setAdded(step.id)
+    editGoal(goal.id, { steps: [...goal.steps, step] })
+  }
+
+  const addGoal = (section: string) => {
+    const goal = { id: crypto.randomUUID(), section, text: '', completed: null, steps: [] }
+    setAdded(goal.id)
+    edit({ goals: [...latest.current.goals, goal] })
+  }
+
+  const removeGoal = (id: string) => {
+    setRemoving('')
+    edit({
+      goals: latest.current.goals.filter((g) => g.id !== id),
+      removed: [...latest.current.removed, id],
     })
+  }
 
   return (
     <form
@@ -234,60 +218,77 @@ export default function EntryEditor({ entry, reflection: savedReflection, onDone
 
           {SECTIONS.map((section) => {
             const inSection = goals.filter((g) => g.section === section.id)
-            if (inSection.length === 0) return null
             return (
               <div key={section.id} className="goal-group">
                 <h3 className="section-label">{section.name}</h3>
                 {inSection.map((goal) => (
                   <div key={goal.id}>
                     <div className="goal-edit">
-                      <button
-                        type="button"
-                        className="mark yes"
-                        aria-pressed={goal.completed === true}
-                        aria-label={`Done: ${goal.text}`}
-                        onClick={() =>
-                          editGoal(goal.id, { completed: goal.completed === true ? null : true })
-                        }
-                      >
-                        ✓
-                      </button>
-                      <button
-                        type="button"
-                        className="mark no"
-                        aria-pressed={goal.completed === false}
-                        aria-label={`Not done: ${goal.text}`}
-                        onClick={() =>
-                          editGoal(goal.id, { completed: goal.completed === false ? null : false })
-                        }
-                      >
-                        ✕
-                      </button>
                       <input
                         aria-label={`${section.name} goal`}
                         maxLength={200}
+                        autoFocus={goal.id === added}
+                        placeholder={section.example}
                         value={goal.text}
                         onChange={(e) => editGoal(goal.id, { text: e.target.value })}
                       />
+                      <MarkButtons
+                        about={goal.text}
+                        completed={goal.completed}
+                        onChange={(completed) => editGoal(goal.id, { completed })}
+                      />
+                      {removing === goal.id ? (
+                        <>
+                          <button
+                            type="button"
+                            className="link-button"
+                            onClick={() => setRemoving('')}
+                          >
+                            Keep
+                          </button>
+                          <button
+                            type="button"
+                            className="link-button danger"
+                            onClick={() => removeGoal(goal.id)}
+                          >
+                            Delete
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          className="trash"
+                          title="Delete goal"
+                          aria-label={`Delete goal: ${goal.text || 'new goal'}`}
+                          onClick={() =>
+                            // Nothing to lose if it's still empty
+                            stored.current.has(goal.id) || goal.text.trim()
+                              ? setRemoving(goal.id)
+                              : removeGoal(goal.id)
+                          }
+                        >
+                          <TrashIcon />
+                        </button>
+                      )}
                     </div>
 
                     <div className="steps">
                       {goal.steps.map((step) => (
-                        <div key={step.key} className="step-edit">
+                        <div key={step.id} className="step-edit">
                           <input
                             type="checkbox"
                             aria-label={`Done: ${step.text || 'new step'}`}
                             checked={step.completed}
                             onChange={(e) =>
-                              editStep(goal, step.key, { completed: e.target.checked })
+                              editStep(goal, step.id, { completed: e.target.checked })
                             }
                           />
                           <input
                             aria-label="Step"
-                            autoFocus={step.id === null}
+                            autoFocus={step.id === added}
                             maxLength={200}
                             value={step.text}
-                            onChange={(e) => editStep(goal, step.key, { text: e.target.value })}
+                            onChange={(e) => editStep(goal, step.id, { text: e.target.value })}
                             onKeyDown={(e) => {
                               // Enter adds another step instead of saving early
                               if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
@@ -301,7 +302,7 @@ export default function EntryEditor({ entry, reflection: savedReflection, onDone
                             aria-label={`Remove step ${step.text}`}
                             onClick={() =>
                               editGoal(goal.id, {
-                                steps: goal.steps.filter((s) => s.key !== step.key),
+                                steps: goal.steps.filter((s) => s.id !== step.id),
                               })
                             }
                           >
@@ -309,22 +310,32 @@ export default function EntryEditor({ entry, reflection: savedReflection, onDone
                           </button>
                         </div>
                       ))}
-                      <button type="button" className="link-button" onClick={() => addStep(goal)}>
-                        + Add step
-                      </button>
                     </div>
+                    <button
+                      type="button"
+                      className="link-button add-step"
+                      aria-label={`Add a sub-goal to ${goal.text || 'this goal'}`}
+                      onClick={() => addStep(goal)}
+                    >
+                      + Sub-goal
+                    </button>
                   </div>
                 ))}
+                <button
+                  type="button"
+                  className="link-button add-goal"
+                  onClick={() => addGoal(section.id)}
+                >
+                  + Add goal
+                </button>
               </div>
             )
           })}
-          <p className="card-note">Friends will see changes to your goals.</p>
         </section>
 
         <section className="card entry-side">
           <div className="card-head">
             <h2><label htmlFor="reflection">Reflection</label></h2>
-            <span>Only you see this</span>
           </div>
           <textarea
             id="reflection"

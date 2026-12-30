@@ -3,6 +3,7 @@ import { SECTIONS, goalsIn, stepsOf, type Entry } from '../lib/entries'
 import { dayOfWeek } from '../lib/onboarding'
 import { weekRange } from '../lib/weeks'
 import CopyWeek from './CopyWeek'
+import MarkButtons from './MarkButtons'
 
 type Props = {
   entry: Entry | undefined // this week if it's posted, otherwise the last one
@@ -40,6 +41,7 @@ export default function TopCard({ entry, posted, today, onMark }: Props) {
               {done} of {goals.length} done ·{' '}
               {daysLeft === 0 ? 'last day' : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`}
             </span>
+            <Link className="outline" to={`/entry/${entry.id}?edit`}>Edit</Link>
             <CopyWeek entry={entry} textLabel="Copy" results={false} image={false} />
           </div>
         ) : (
@@ -56,21 +58,21 @@ export default function TopCard({ entry, posted, today, onMark }: Props) {
               {inSection.length === 0 && <p className="muted top-empty">Nothing this week</p>}
               <ul>
                 {inSection.map((goal) => {
-                  const checked = goal.result?.completed === true
+                  const completed = goal.result?.completed ?? null
                   const steps = stepsOf(entry, goal.id)
                   return (
                     <li key={goal.id}>
-                      <label className={checked ? 'top-goal checked' : 'top-goal'}>
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => onMark(goal.id, checked ? null : true)}
-                        />
+                      <div className={completed === null ? 'top-goal' : 'top-goal marked'}>
                         <span>
                           {goal.text}
                           {steps.length > 0 && <small>{steps.map((s) => s.text).join(' · ')}</small>}
                         </span>
-                      </label>
+                        <MarkButtons
+                          about={goal.text}
+                          completed={completed}
+                          onChange={(value) => onMark(goal.id, value)}
+                        />
+                      </div>
                     </li>
                   )
                 })}

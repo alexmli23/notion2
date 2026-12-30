@@ -1,21 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { supabase } from '../lib/supabase'
 import { savedInvite } from '../lib/invites'
+import { USERNAME_PATTERN, checkUsername, useAvailability } from '../lib/username'
 import OnboardingLayout from './OnboardingLayout'
 
 const NEXT_STEP = '/onboarding/how-it-works'
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const USERNAME_PATTERN = /^[a-z0-9.]{3,20}$/ // keep in sync with the database check
 
 type Field = 'email' | 'username' | 'password'
-type Availability = 'available' | 'taken' | 'unknown'
-
-async function checkUsername(name: string): Promise<Availability> {
-  const { data, error } = await supabase.rpc('username_available', { name })
-  if (error) return 'unknown'
-  return data ? 'available' : 'taken'
-}
 
 export default function Signup() {
   const navigate = useNavigate()
@@ -23,28 +16,13 @@ export default function Signup() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({})
-  const [checked, setChecked] = useState<{ name: string; result: Availability } | null>(null)
   const [registeredEmail, setRegisteredEmail] = useState('')
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [emailSent, setEmailSent] = useState(false)
 
   const usernameValid = USERNAME_PATTERN.test(username)
-  const availability = checked?.name === username ? checked.result : null
-
-  // Check availability once typing pauses, ignoring replies for older names
-  useEffect(() => {
-    if (!USERNAME_PATTERN.test(username)) return
-    let stale = false
-    const timer = setTimeout(async () => {
-      const result = await checkUsername(username)
-      if (!stale) setChecked({ name: username, result })
-    }, 400)
-    return () => {
-      stale = true
-      clearTimeout(timer)
-    }
-  }, [username])
+  const { availability, setAvailability } = useAvailability(username)
 
   const errors: Record<Field, string> = {
     email: !EMAIL_PATTERN.test(email.trim())
@@ -85,7 +63,7 @@ export default function Signup() {
     setSubmitting(true)
     try {
       const result = await checkUsername(username)
-      setChecked({ name: username, result })
+      setAvailability(result)
       if (result === 'taken') return
       if (result === 'unknown') {
         setFormError("We couldn't check that username. Try again.")
@@ -118,7 +96,7 @@ export default function Signup() {
       } else if (error) {
         // Someone may have claimed the username between the check and signup
         const recheck = await checkUsername(username)
-        setChecked({ name: username, result: recheck })
+        setAvailability(recheck)
         if (recheck !== 'taken') setFormError(error.message)
       } else if (data.session) {
         navigate(NEXT_STEP)

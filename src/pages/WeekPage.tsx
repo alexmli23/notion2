@@ -6,6 +6,7 @@ import { STEP_PATHS, toSaturday, toSunday, todayIn } from '../lib/onboarding'
 import { weekDraftKey } from '../lib/weekDraft'
 import { formatDate, weekLabel, weeksBetween } from '../lib/weeks'
 import InfoTip from './InfoTip'
+import MarkButtons from './MarkButtons'
 import RateFooter from './RateFooter'
 import './Home.css'
 import './Entry.css'
@@ -207,28 +208,11 @@ function Review({ data, draft, edit }: StepProps) {
                       >
                         ✎
                       </button>
-                      <button
-                        type="button"
-                        className="mark yes"
-                        title="Completed"
-                        aria-label={`Completed: ${goal.text}`}
-                        aria-pressed={completed === true}
-                        onClick={() => setMark(goal.id, { completed: completed === true ? null : true })}
-                      >
-                        ✓
-                      </button>
-                      <button
-                        type="button"
-                        className="mark no"
-                        title="Did not complete"
-                        aria-label={`Did not complete: ${goal.text}`}
-                        aria-pressed={completed === false}
-                        onClick={() =>
-                          setMark(goal.id, { completed: completed === false ? null : false })
-                        }
-                      >
-                        ✕
-                      </button>
+                      <MarkButtons
+                        about={goal.text}
+                        completed={completed}
+                        onChange={(value) => setMark(goal.id, { completed: value })}
+                      />
                     </div>
 
                     {open[noteKey] && (
@@ -237,7 +221,7 @@ function Review({ data, draft, edit }: StepProps) {
                         autoFocus
                         rows={2}
                         maxLength={500}
-                        aria-label={`Note on ${goal.text}. Only you can see this.`}
+                        aria-label={`Note on ${goal.text}`}
                         placeholder={
                           completed === null
                             ? 'Add a note on this goal'
@@ -284,7 +268,7 @@ function Review({ data, draft, edit }: StepProps) {
       <section className="card">
         <h2>
           <label htmlFor="week-reflection">Week reflection</label>{' '}
-          <InfoTip about="the reflection" text="A few honest sentences. Only you can see this." />
+          <InfoTip about="the reflection" text="A few honest sentences." />
         </h2>
         <p className="week-question">
           How did you do on your goals? What's working, what's not, and what did you learn over the
@@ -312,7 +296,6 @@ function Prompt({ data, draft, edit }: StepProps) {
     <section className="card week-single">
       <div className="prompt-top">
         <h2 className="section-label">Weekly prompt</h2>
-        {data.question && <span className="badge">Your friends will see this answer</span>}
       </div>
       {data.question ? (
         <>
@@ -376,17 +359,6 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
                     />
                     <button
                       type="button"
-                      className="link-button"
-                      onClick={() => {
-                        const step = { key: crypto.randomUUID(), text: '' }
-                        editGoal(goal.key, { steps: [...goal.steps, step] })
-                        setFocusKey(step.key)
-                      }}
-                    >
-                      + Sub-goal
-                    </button>
-                    <button
-                      type="button"
                       className="remove"
                       aria-label={`Remove ${section.name} goal ${i + 1}`}
                       onClick={() => setGoals(section.id, goals.filter((g) => g.key !== goal.key))}
@@ -423,6 +395,18 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
                       </button>
                     </div>
                   ))}
+                  <button
+                    type="button"
+                    className="link-button add-step"
+                    aria-label={`Add a sub-goal to ${goal.text || 'this goal'}`}
+                    onClick={() => {
+                      const step = { key: crypto.randomUUID(), text: '' }
+                      editGoal(goal.key, { steps: [...goal.steps, step] })
+                      setFocusKey(step.key)
+                    }}
+                  >
+                    + Sub-goal
+                  </button>
                 </div>
               ))}
 
@@ -545,7 +529,7 @@ function WeekForm({ data }: { data: WeekData }) {
             {last ? <>Closing out <strong>{last.title}</strong> and planning</> : 'Planning'} the week of{' '}
             {formatDate(sunday)}
             {chapter &&
-              ` · ${chapter.name}, week ${weeksBetween(chapter.start_date, sunday) + 1} of ${
+              ` · ${chapter.name}, Week ${weeksBetween(chapter.start_date, sunday) + 1} of ${
                 weeksBetween(chapter.start_date, toSunday(chapter.end_date)) + 1
               }`}
           </p>

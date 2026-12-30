@@ -1,11 +1,8 @@
 import { useState, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { supabase } from '../lib/supabase'
 import { STEP_PATHS, useOnboarding, type Profile } from '../lib/onboarding'
+import { PHOTO_TYPES, photoProblem, uploadPhoto } from '../lib/photo'
 import OnboardingLayout from './OnboardingLayout'
-
-const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024
 
 export default function ProfileSetup() {
   const navigate = useNavigate()
@@ -21,11 +18,9 @@ export default function ProfileSetup() {
   function choosePhoto(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-    if (!PHOTO_TYPES.includes(file.type) || file.size > MAX_PHOTO_BYTES) {
-      setError('Choose a JPG, PNG or WebP photo under 5 MB.')
-      return
-    }
-    setError('')
+    const problem = photoProblem(file)
+    setError(problem)
+    if (problem) return
     setPhoto(file)
     setPreview(URL.createObjectURL(file))
   }
@@ -48,18 +43,14 @@ export default function ProfileSetup() {
 
     let avatarUrl = profile.avatar_url
     if (photo) {
-      const path = `${profile.id}/avatar`
-      const { error: uploadError } = await supabase.storage
-        .from('avatars')
-        .upload(path, photo, { upsert: true })
-      if (uploadError) {
-        setError(`We couldn't upload your photo. ${uploadError.message}`)
+      try {
+        avatarUrl = await uploadPhoto(profile.id, photo)
+      } catch (err) {
+        console.error(err)
+        setError("We couldn't upload your photo. Try again.")
         setSaving(false)
         return
       }
-      // The version stops browsers from showing an older photo
-      const { publicUrl } = supabase.storage.from('avatars').getPublicUrl(path).data
-      avatarUrl = `${publicUrl}?v=${Date.now()}`
     }
 
     await goNext({
@@ -73,7 +64,6 @@ export default function ProfileSetup() {
 
   return (
     <OnboardingLayout step={3} title="Set up your profile">
-      <p className="onboarding-text muted-text">This is what friends see next to your weeks.</p>
       <form
         onSubmit={(e) => {
           e.preventDefault()

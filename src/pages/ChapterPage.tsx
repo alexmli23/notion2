@@ -9,7 +9,6 @@ import { CheckIcon, CrossIcon, HalfIcon, TrashIcon } from './icons'
 import './Home.css'
 import './Entry.css'
 
-const MAX_GOALS = 3 // per section; keep in sync with the database trigger
 const STATUSES = [
   { id: 'achieved', name: 'Achieved', className: 'yes', Icon: CheckIcon },
   { id: 'in_progress', name: 'In progress', className: 'half', Icon: HalfIcon },
@@ -125,8 +124,7 @@ function ChapterGoals({ chapterId, initial }: { chapterId: string; initial: Chap
   return (
     <section className="card">
       <div className="card-head">
-        <h2>Chapter goals</h2>
-        <span>Only you see this</span>
+        <h2>Chapter Goals</h2>
       </div>
       {error && <p className="entry-error" role="alert">{error}</p>}
       {SECTIONS.map((section) => {
@@ -166,29 +164,27 @@ function ChapterGoals({ chapterId, initial }: { chapterId: string; initial: Chap
                 </li>
               ))}
             </ul>
-            {inSection.length < MAX_GOALS && (
-              <form
-                className="chapter-add"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  add(section.id)
-                }}
-              >
-                <input
-                  aria-label={`New ${section.name} goal`}
-                  placeholder={`Add a ${section.name} goal`}
-                  maxLength={200}
-                  value={drafts[section.id] ?? ''}
-                  onChange={(e) => setDrafts((d) => ({ ...d, [section.id]: e.target.value }))}
-                />
-                <button type="submit" className="outline" disabled={busy}>Add</button>
-              </form>
-            )}
+            <form
+              className="chapter-add"
+              onSubmit={(e) => {
+                e.preventDefault()
+                add(section.id)
+              }}
+            >
+              <input
+                aria-label={`New ${section.name} goal`}
+                placeholder={`Add a ${section.name} goal`}
+                maxLength={200}
+                value={drafts[section.id] ?? ''}
+                onChange={(e) => setDrafts((d) => ({ ...d, [section.id]: e.target.value }))}
+              />
+              <button type="submit" className="outline" disabled={busy}>Add</button>
+            </form>
           </div>
         )
       })}
       <p className="card-note">
-        ✓ Achieved · ◐ In progress · ✕ Missed. Up to {MAX_GOALS} goals per section.
+        ✓ Achieved · ◐ In progress · ✕ Missed
       </p>
     </section>
   )
@@ -242,9 +238,9 @@ function ChapterView({ data, chapter }: { data: PageData; chapter: Chapter }) {
       <div className="entry-grid">
         {goalsMissing ? (
           <section className="card">
-            <h2>Chapter goals</h2>
+            <h2>Chapter Goals</h2>
             <p className="muted">
-              Chapter goals aren't set up yet. The chapter_goals table still needs to be created.
+              Chapter Goals aren't set up yet. The chapter_goals table still needs to be created.
             </p>
           </section>
         ) : (
@@ -259,7 +255,6 @@ function ChapterView({ data, chapter }: { data: PageData; chapter: Chapter }) {
           <section className="card">
             <div className="card-head">
               <h2>This chapter so far</h2>
-              <span>Only you see this</span>
             </div>
             <div className="stat-pair">
               <div>

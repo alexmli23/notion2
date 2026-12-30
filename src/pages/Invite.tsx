@@ -79,7 +79,7 @@ export default function Invite() {
     ],
     none: [`Add ${name} as a friend?`, 'Friends see your goals and prompt answers, never how your week went.'],
     received: [`${name} wants to be friends`, 'Friends see your goals and prompt answers, never how your week went.'],
-    sent: ['Request sent', `You'll be friends once ${name} accepts it from their home page.`],
+    sent: ['Request sent', `You'll be friends once ${name} accepts it on their Friends page.`],
     friends: [`You and ${name} are friends`, "You'll see each other's weeks once you've both posted."],
     self: ['This is your invite link', 'Send it to a friend. When they open it, they can add you.'],
     missing: ["We couldn't find that person", `Nobody on Trellis is called ${name}. Ask your friend to copy the link again.`],

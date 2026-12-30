@@ -34,16 +34,9 @@ export default function Login() {
   return (
     <main className="login">
       <ThemeToggle />
-      <div className="login-side">
-        <p className="login-brand"><strong>Trellis</strong>Structure for your growth.</p>
-        <h2>Set the week. Show up. Look back.</h2>
-        <p>
-          Plan a few goals each week, check them off, and reflect on what's working, alongside the
-          friends you want to grow with.
-        </p>
-      </div>
       <div className="login-content">
-        <h1>Welcome back</h1>
+        <p className="login-brand">Trellis</p>
+        <h1>Set the week. Show up. Look back.</h1>
 
         <form
           noValidate
@@ -78,8 +71,7 @@ export default function Login() {
         </form>
 
         <p className="login-footer">
-          New here? <Link to="/signup">Create an account</Link> ·{' '}
-          <Link to="/about">How it works</Link>
+          New here? <Link to="/signup">Create an account</Link>
         </p>
       </div>
     </main>

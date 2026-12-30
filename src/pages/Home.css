@@ -174,9 +174,8 @@
   object-fit: cover;
 }
 
-.requests { margin-top: 20px; }
-.requests li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
-.requests strong { flex: 1; min-width: 80px; overflow-wrap: anywhere; }
+
+.home a.outline { text-decoration: none; }
 
 .home .outline {
   flex: none;
@@ -240,10 +239,9 @@
 .top-card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 .top-card-head p a { color: inherit; }
 .top-sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px 20px; margin-top: 16px; }
-.top-goal { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; cursor: pointer; }
-.top-goal input { flex: none; width: 17px; height: 17px; margin: 1px 0 0; accent-color: var(--good); }
-.top-goal > span { min-width: 0; overflow-wrap: anywhere; }
-.top-goal.checked { color: var(--ink-muted); }
+.top-goal { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+.top-goal > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.top-goal.marked > span { color: var(--ink-muted); }
 .top-goal small { display: block; color: var(--ink-muted); font-size: 13px; }
 .home .top-empty { padding: 10px 0; }
 
@@ -291,7 +289,6 @@
   .friends { grid-template-columns: 1fr; }
   .log-table :is(th, td) { padding-inline: 5px; }
 }
-.friends-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
 .friends-none { margin-top: 12px !important; }
 .top-card-done { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .top-card .section-label + h2 { margin-top: 6px; font-size: 24px; }

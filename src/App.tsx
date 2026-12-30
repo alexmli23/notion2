@@ -4,6 +4,7 @@ import ChapterPage from './pages/ChapterPage'
 import EntryPage from './pages/EntryPage'
 import FirstChapter from './pages/FirstChapter'
 import FirstWeek from './pages/FirstWeek'
+import Friends from './pages/Friends'
 import Home from './pages/Home'
 import HowItWorks from './pages/HowItWorks'
 import Invite from './pages/Invite'
@@ -13,6 +14,7 @@ import Login from './pages/Login'
 import NewChapter from './pages/NewChapter'
 import OnboardingGate from './pages/OnboardingGate'
 import ProfileSetup from './pages/ProfileSetup'
+import Settings from './pages/Settings'
 import Signup from './pages/Signup'
 import WeekPage from './pages/WeekPage'
 
@@ -35,6 +37,8 @@ export default function App() {
           <Route path="/entry/:id" element={<EntryPage />} />
           <Route path="/chapter" element={<ChapterPage />} />
           <Route path="/chapter/new" element={<NewChapter />} />
+          <Route path="/friends" element={<Friends />} />
+          <Route path="/settings" element={<Settings />} />
           <Route path="/about" element={<About />} />
         </Route>
         <Route path="/login" element={<Login />} />

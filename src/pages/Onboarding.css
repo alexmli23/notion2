@@ -68,7 +68,7 @@
   font-size: 16px; /* below 16px, iOS zooms in on focus */
 }
 
-.onboarding-field input:focus { border-color: var(--accent); outline: 1px solid var(--accent); }
+.onboarding-field input:focus { border-color: var(--accent); outline: 1px solid var(--accent); outline-offset: 0; }
 
 .onboarding-field input[aria-invalid='true'] { border-color: var(--bad); }
 
@@ -152,9 +152,9 @@
 }
 
 /* Section colors, shared by steps 2 and 5 */
-.onboarding .pursuits { background: var(--sand); }
-.onboarding .foundation { background: var(--sand); }
-.onboarding .side_quests { background: var(--sand); }
+.how-card.pursuits { background: var(--sand); }
+.how-card.foundation { background: var(--sand); }
+.how-card.side_quests { background: var(--sand); }
 
 /* Step 2 */
 .how-cards {
@@ -197,7 +197,7 @@
 
 .week-section {
   min-width: 0;
-  margin: 0 0 12px;
+  margin: 0 0 16px;
   padding: 0;
   border: 0;
 }

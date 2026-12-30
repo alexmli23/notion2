@@ -3,7 +3,7 @@
 .site-bar .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .site-home { display: flex; align-items: center; gap: 8px; padding: 9px 10px 9px 6px; border-radius: 12px; color: var(--ink); font-weight: 650; text-decoration: none; }
 .site-home:hover { background: var(--card); }
-.site-name { color: var(--ink-muted); font-weight: 700; letter-spacing: -0.02em; }
+.site-date { flex: none; color: var(--ink-muted); font-weight: 600; white-space: nowrap; }
 
 /* Menu */
 .user-menu { position: relative; margin-left: auto; }
@@ -49,4 +49,49 @@
 .menu > :is(a, button):hover { text-decoration: underline; }
 .menu > .log-out { color: var(--bad-text); }
 
-@media (max-width: 560px) { .site-bar { padding-inline: 16px; } }
+@media (max-width: 560px) {
+  .site-bar { padding-inline: 16px; }
+  .branch { margin-inline: 6px; }
+}
+
+/* The chapter's branch, between the name and the menu */
+.branch { position: relative; flex: 1; min-width: 0; height: 44px; margin: 0 14px; container-type: inline-size; }
+.branch .stem { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.branch .stem { fill: none; stroke: light-dark(#8a6f52, #8f7a62); stroke-linecap: round; stroke-width: 2.5; }
+.branch .stem polyline { vector-effect: non-scaling-stroke; }
+
+/* Leaves turn from the yellow-greens of spring to deep summer green as --summer goes from 0% to 100% */
+.leaf {
+  --spring: #a5d063;
+  --full: light-dark(#2c7341, #3f9457);
+  position: absolute;
+  width: 23px;
+  margin-top: -6px;
+  overflow: visible;
+  transform-origin: 0 50%;
+  animation: grow 600ms ease-out backwards;
+}
+.leaf:nth-of-type(3n) { --spring: #c0dd80; --full: light-dark(#4b9256, #63b071); }
+.leaf:nth-of-type(3n + 1) { --spring: #84bd5a; --full: light-dark(#1f5c37, #2f7c49); }
+.leaf path { fill: color-mix(in oklab, var(--full) var(--summer), var(--spring)); }
+.leaf .vein { fill: none; stroke: rgb(255 255 255 / 0.4); stroke-width: 0.8; }
+@keyframes grow { from { scale: 0; } }
+
+/* Visitors on the branch. Critters.tsx moves them. */
+.critter { position: absolute; width: 20px; opacity: 0; pointer-events: none; }
+.critter.bird { width: 30px; }
+.critter svg { display: block; width: 100%; overflow: visible; transform: translate(-50%, -100%); }
+.critter .wing { transform-box: fill-box; transform-origin: 50% 100%; animation: flap 160ms ease-in-out infinite alternate; }
+.critter.bird .wing { transform-origin: 80% 30%; animation-duration: 220ms; }
+.critter.butterfly .wing { transform-origin: 50% 50%; animation-name: flutter; }
+@keyframes flap { to { transform: scaleY(0.25); } }
+@keyframes flutter { to { transform: scaleX(0.3); } }
+
+@container (max-width: 420px) {
+  .leaf { width: 13px; margin-top: -3px; }
+  .leaf:nth-of-type(4n), .leaf:nth-of-type(4n + 1), .leaf:nth-of-type(4n + 3) { display: none; }
+  .critter { width: 14px; }
+  .critter:nth-last-child(n + 3) { display: none; }
+  .critter.bird { width: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .leaf { animation: none; } }

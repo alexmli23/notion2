@@ -34,23 +34,4 @@ grant select, delete on public.chapter_goals to authenticated;
 grant insert (chapter_id, section, text) on public.chapter_goals to authenticated;
 grant update (text, status) on public.chapter_goals to authenticated;
 
--- Up to 3 per section. Locking the chapter stops two inserts slipping past at once.
-create function public.limit_chapter_goals() returns trigger
-language plpgsql security definer set search_path = '' as $$
-begin
-  perform 1 from public.chapters where id = new.chapter_id for update;
-  if (
-    select count(*) from public.chapter_goals
-    where chapter_id = new.chapter_id and section = new.section
-  ) >= 3 then
-    raise exception 'You can have up to 3 goals per section.';
-  end if;
-  return new;
-end;
-$$;
-
-create trigger limit_chapter_goals
-  before insert on public.chapter_goals
-  for each row execute function public.limit_chapter_goals();
-
 commit;

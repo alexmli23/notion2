@@ -16,8 +16,8 @@ import { weekRange, weeksBetween } from '../lib/weeks'
 import { saveResult } from '../lib/results'
 import CopyWeek from './CopyWeek'
 import EntryEditor from './EntryEditor'
+import MarkButtons from './MarkButtons'
 import RateFooter from './RateFooter'
-import { CheckIcon, CrossIcon } from './icons'
 import './Home.css'
 import './Entry.css'
 
@@ -94,23 +94,15 @@ async function loadEntry(id: string): Promise<PageData | 'signedOut' | 'missing'
 
 type Mark = (goalId: string, completed: boolean | null) => void
 
-const STATES = {
-  open: { label: 'not marked', next: true },
-  done: { label: 'done', next: false },
-  missed: { label: 'not done', next: null },
-}
-
 function Goals({ entry, onMark }: { entry: Entry; onMark: Mark }) {
   return (
     <section className="card">
       <div className="card-head">
         <h2>This week's goals</h2>
-        <span>Friends see the goals, not the results</span>
       </div>
 
       {SECTIONS.map((section) => {
         const goals = goalsIn(entry, section.id)
-        if (goals.length === 0) return null
         const reviewed = goals.some((g) => g.result)
         return (
           <div key={section.id} className="goal-group">
@@ -120,28 +112,24 @@ function Goals({ entry, onMark }: { entry: Entry; onMark: Mark }) {
                 <span>{goals.filter((g) => g.result?.completed).length}/{goals.length}</span>
               )}
             </div>
+            {goals.length === 0 && <p className="muted section-empty">Nothing this week</p>}
             <ul>
               {goals.map((goal) => {
                 const steps = stepsOf(entry, goal.id)
-                const state = !goal.result ? 'open' : goal.result.completed ? 'done' : 'missed'
                 return (
                   <li key={goal.id}>
-                    <div className={`goal ${state}`}>
-                      <button
-                        type="button"
-                        className="goal-mark"
-                        aria-label={`${goal.text}: ${STATES[state].label}. Change`}
-                        onClick={() => onMark(goal.id, STATES[state].next)}
-                      >
-                        {state === 'done' && <CheckIcon />}
-                        {state === 'missed' && <CrossIcon />}
-                      </button>
+                    <div className="goal">
                       <span className="goal-text">{goal.text}</span>
                       {steps.length > 0 && (
                         <span className="goal-steps">
                           {steps.filter((s) => s.result?.completed).length}/{steps.length} steps
                         </span>
                       )}
+                      <MarkButtons
+                        about={goal.text}
+                        completed={goal.result?.completed ?? null}
+                        onChange={(completed) => onMark(goal.id, completed)}
+                      />
                     </div>
                     {goal.note && <p className="goal-note"><small>Your note ·</small> {goal.note.text}</p>}
                     {steps.length > 0 && (
@@ -215,7 +203,6 @@ function FromFriends({ entry, kudos, comments }: Pick<PageData, 'entry' | 'kudos
       {kudos.length + comments.length === 0 && (
         <p className="friends-empty">No kudos or comments yet.</p>
       )}
-      <p className="card-note">Comments are private between you and each friend.</p>
     </section>
   )
 }
@@ -320,7 +307,7 @@ function EntryView({ id }: { id: string }) {
             {weekRange(entry.week_start)} ·{' '}
             {entry.chapter ? (
               <Link to={`/chapter?id=${entry.chapter.id}`}>
-                {entry.chapter.name}, week {weeksBetween(entry.chapter.start_date, entry.week_start) + 1}
+                {entry.chapter.name}, Week {weeksBetween(entry.chapter.start_date, entry.week_start) + 1}
               </Link>
             ) : (
               'No chapter'
@@ -343,7 +330,6 @@ function EntryView({ id }: { id: string }) {
           <section className="card">
             <div className="card-head">
               <h2>Reflection</h2>
-              <span>Only you see this</span>
             </div>
             <p className={reflection ? 'reflection' : 'muted'}>
               {reflection || 'Nothing written yet. Use ✎ Edit to add one.'}
@@ -354,7 +340,6 @@ function EntryView({ id }: { id: string }) {
             <section className="prompt-card">
               <div className="card-head">
                 <h2 className="section-label">Weekly prompt</h2>
-                <span>Shared with friends</span>
               </div>
               <p className="prompt-question">{entry.prompt.question}</p>
               <p>{entry.prompt_answer}</p>

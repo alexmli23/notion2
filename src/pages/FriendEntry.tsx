@@ -144,7 +144,6 @@ export default function FriendEntry({ entry, onClose }: { entry: Entry; onClose:
           postComment(target, goalId)
         }}
       >
-        <p>Only you and {friend} can see this.</p>
         {comments
           .filter((c) => keyOf(c.target, c.goal_id) === key)
           .map((comment) => (
@@ -233,9 +232,6 @@ export default function FriendEntry({ entry, onClose }: { entry: Entry; onClose:
             {thread('prompt', null)}
           </section>
         )}
-        <p className="friend-foot">
-          Friends see your goals and prompt answers. Comments are private between you and {friend}.
-        </p>
       </div>
     </dialog>
   )

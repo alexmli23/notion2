@@ -78,8 +78,10 @@ export default function UserMenu({ profile, hasChapter, onLogOut }: Props) {
             })}
           </div>
           {hasChapter
-            ? <Link to="/chapter" onClick={() => setOpen(false)}>Chapter goals</Link>
+            ? <Link to="/chapter" onClick={() => setOpen(false)}>Chapter Goals</Link>
             : <Link to="/chapter/new" onClick={() => setOpen(false)}>Start a chapter</Link>}
+          <Link to="/friends" onClick={() => setOpen(false)}>Friends</Link>
+          <Link to="/settings" onClick={() => setOpen(false)}>Settings</Link>
           <Link to="/about" onClick={() => setOpen(false)}>About</Link>
           <button type="button" className="log-out" onClick={onLogOut}>Log out</button>
         </div>

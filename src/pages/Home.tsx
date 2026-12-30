@@ -17,7 +17,6 @@ import { formatDate, weeksBetween } from '../lib/weeks'
 import Avatar from './Avatar'
 import CopyWeek from './CopyWeek'
 import FriendEntry from './FriendEntry'
-import InviteLink from './InviteLink'
 import TopCard from './TopCard'
 import { CheckIcon, CopyIcon, CrossIcon, PencilIcon } from './icons'
 import './Home.css'
@@ -32,8 +31,6 @@ type Friendship = {
   requester_id: string
   addressee_id: string
   status: 'pending' | 'accepted'
-  requester: Person
-  addressee: Person
 }
 type HomeData = {
   profile: Profile
@@ -90,11 +87,7 @@ async function loadHome(): Promise<HomeData | string> {
       .order('posted_at', { ascending: false }),
     supabase
       .from('friendships')
-      .select(
-        `requester_id, addressee_id, status,
-         requester:profiles!friendships_requester_id_fkey(username, display_name, avatar_url),
-         addressee:profiles!friendships_addressee_id_fkey(username, display_name, avatar_url)`,
-      ),
+      .select('requester_id, addressee_id, status'),
   ])
   const failed = chapters.error || entries.error || friendEntries.error || friendships.error
   if (failed) throw failed
@@ -250,20 +243,6 @@ export default function Home() {
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [])
 
-  async function answerRequest(requesterId: string, accept: boolean) {
-    if (!data) return
-    setError('')
-    const table = supabase.from('friendships')
-    const { error: answerError } = await (accept
-      ? table.update({ status: 'accepted' })
-      : table.delete()
-    )
-      .eq('requester_id', requesterId)
-      .eq('addressee_id', data.profile.id)
-    if (answerError) setError(answerError.message)
-    else setReloads((n) => n + 1)
-  }
-
   function showResult(goalId: string, result: Goal['result']) {
     setData((d) =>
       d && {
@@ -303,9 +282,7 @@ export default function Home() {
   const hasFriends = friendships.some((f) => f.status === 'accepted')
   const requests = friendships.filter(
     (f) => f.status === 'pending' && f.addressee_id === profile.id,
-  )
-
-  const sent = friendships.filter((f) => f.status === 'pending' && f.requester_id === profile.id)
+  ).length
 
   const chapter = chapters.find((c) => c.start_date <= today && c.end_date >= today)
   const chapterWeek = chapter ? weeksBetween(chapter.start_date, sunday) + 1 : 0
@@ -314,14 +291,12 @@ export default function Home() {
   return (
     <div className="home">
       <header className="topbar">
-        <h1>
-          {formatDate(today, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
-        </h1>
+        <h1 className="sr-only">Home</h1>
         <span className="muted">
-          {chapter ? `${chapter.name} · week ${chapterWeek} of ${chapterLength}` : 'No chapter right now'}
+          {chapter ? `${chapter.name} · Week ${chapterWeek} of ${chapterLength}` : 'No chapter right now'}
         </span>
         {chapter
-          ? <Link className="see-all" to="/chapter">Chapter goals →</Link>
+          ? <Link className="see-all" to="/chapter">Chapter Goals →</Link>
           : <Link className="see-all" to="/chapter/new">Start a chapter →</Link>}
       </header>
 
@@ -351,12 +326,7 @@ export default function Home() {
         <Log entries={entries} chapters={chapters} posted={posted} />
 
         <section className="card">
-          <div className="friends-head">
-            <h2>Friends this week</h2>
-            <span className="muted">
-              {posted ? 'Goals and prompt answers only' : 'Locked until you post your week'}
-            </span>
-          </div>
+          <h2>Friends this week</h2>
 
           {!posted && (
             <div className="friends-lock">
@@ -369,7 +339,7 @@ export default function Home() {
             <p className="muted friends-none">
               {hasFriends
                 ? 'None of your friends have posted this week yet.'
-                : 'No friends yet. Send someone your invite link.'}
+                : 'No friends yet.'}
             </p>
           )}
 
@@ -387,41 +357,13 @@ export default function Home() {
             ))}
           </ul>
 
-          {requests.length > 0 && (
-            <div className="requests">
-              <h3>Friend requests</h3>
-              <ul>
-                {requests.map((request) => (
-                  <li key={request.requester_id}>
-                    <Avatar person={request.requester} />
-                    <strong>{request.requester.username}</strong>
-                    <button
-                      type="button"
-                      className="outline"
-                      onClick={() => answerRequest(request.requester_id, false)}
-                    >
-                      Decline
-                    </button>
-                    <button
-                      type="button"
-                      className="accept"
-                      onClick={() => answerRequest(request.requester_id, true)}
-                    >
-                      Accept
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {sent.length > 0 && (
-            <p className="muted friends-none">
-              Waiting for {sent.map((f) => `@${f.addressee.username}`).join(', ')} to accept.
-            </p>
-          )}
-
-          <InviteLink username={profile.username} />
+          <Link className="see-all friends-link" to="/friends">
+            {requests > 0
+              ? `${requests} friend ${requests === 1 ? 'request' : 'requests'} →`
+              : hasFriends
+                ? 'All friends →'
+                : 'Add friends →'}
+          </Link>
         </section>
       </div>
 

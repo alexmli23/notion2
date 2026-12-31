@@ -40,22 +40,22 @@ export default function TopCard({ entry, onMark }: Props) {
             <div key={section.id}>
               <h3 className="section-label">{section.name}</h3>
               {inSection.length === 0 && <p className="muted">Nothing this week</p>}
-              <ul>
+              <ul className="goal-scroll fade-scroll">
                 {inSection.map((goal) => {
                   const completed = goal.result?.completed ?? null
                   const steps = stepsOf(entry, goal.id)
                   return (
                     <li key={goal.id}>
                       <div className={`top-goal ${markClass(completed)}`}>
-                        <span>
-                          {goal.text}
-                          {steps.length > 0 && <small>{steps.map((s) => s.text).join(' · ')}</small>}
-                        </span>
                         <MarkButtons
                           about={goal.text}
                           completed={completed}
                           onChange={(value) => onMark(goal.id, value)}
                         />
+                        <span>
+                          {goal.text}
+                          {steps.length > 0 && <small>{steps.map((s) => s.text).join(' · ')}</small>}
+                        </span>
                       </div>
                     </li>
                   )

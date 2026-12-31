@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { supabase } from '../lib/supabase'
 import {
   ENTRY_COLUMNS,
-  listedRate,
-  rateLevel,
   type Entry,
   type Goal,
   type Person,
@@ -12,16 +10,17 @@ import {
 import { STEP_PATHS, toSunday, todayIn } from '../lib/onboarding'
 import { saveResult } from '../lib/results'
 import { savesSettled } from '../lib/saves'
-import { weekText } from '../lib/share'
 import { markInDraft, weekDraftKey } from '../lib/weekDraft'
-import { chapterProgress, formatDate } from '../lib/weeks'
-import Avatar from './Avatar'
+import { chapterProgress } from '../lib/weeks'
 import ChapterLink from './ChapterLink'
 import CopyWeek from './CopyWeek'
+import FriendCircles from './FriendCircles'
 import FriendEntry from './FriendEntry'
+import Log from './Log'
+import PastWeek from './PastWeek'
 import ThisWeek from './ThisWeek'
 import TopCard from './TopCard'
-import { CheckIcon, CopyIcon, CrossIcon } from './icons'
+import { CrossIcon } from './icons'
 import './Home.css'
 import './Entry.css'
 
@@ -121,78 +120,6 @@ async function loadHome(): Promise<HomeData | string> {
   }
 }
 
-function CopyIconButton({ entry }: { entry: Entry }) {
-  const [copied, setCopied] = useState(false)
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(weekText(entry, { results: true }))
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    } catch (err) {
-      console.error(err) // the entry's own page can show the text to copy by hand
-    }
-  }
-
-  return (
-    <button
-      type="button"
-      aria-label={copied ? `Copied ${entry.title}` : `Copy ${entry.title}`}
-      title={copied ? 'Copied' : 'Copy week'}
-      onClick={copy}
-    >
-      {copied ? <CheckIcon /> : <CopyIcon />}
-    </button>
-  )
-}
-
-type LogProps = { entries: Entry[]; chapters: Chapter[]; posted: boolean }
-
-function Log({ entries, chapters, posted }: LogProps) {
-  const [chapterId, setChapterId] = useState('all')
-  const visible = entries.filter((e) => chapterId === 'all' || e.chapter?.id === chapterId)
-
-  function status(entry: Entry) {
-    if (posted && entry.id === entries[0].id) return <span className="muted">This week</span>
-    const rate = listedRate(entry, entries[0]?.id)
-    if (rate === null) return <span className="muted">To review</span>
-    return <span className={`log-rate ${rateLevel(rate)}`}>{rate}%</span>
-  }
-
-  return (
-    <section>
-      <div className="front-head">
-        <h2>Log</h2>
-        {chapters.length > 0 && (
-          <label className="log-filter">
-            Chapter
-            <select value={chapterId} onChange={(e) => setChapterId(e.target.value)}>
-              <option value="all">All</option>
-              {chapters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </label>
-        )}
-      </div>
-
-      <ul className="log">
-        {visible.map((entry) => (
-          <li key={entry.id}>
-            <div>
-              <Link to={`/entry/${entry.id}`}>{entry.title}</Link>
-              <span className="muted">
-                {entry.chapter && `${entry.chapter.name} · `}{formatDate(entry.week_start)}
-              </span>
-            </div>
-            {status(entry)}
-            <CopyIconButton entry={entry} />
-          </li>
-        ))}
-        {visible.length === 0 && <li className="muted">No entries here yet.</li>}
-      </ul>
-    </section>
-  )
-}
-
 export default function Home() {
   const [data, setData] = useState<HomeData | null>(null)
   const [redirect, setRedirect] = useState('')
@@ -200,6 +127,7 @@ export default function Home() {
   const [reloads, setReloads] = useState(0)
   const location = useLocation()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
   const marking = useRef(new Set<string>())
   const [openEntry, setOpenEntry] = useState<Entry | null>(null)
 
@@ -266,6 +194,7 @@ export default function Home() {
   const { profile, today, sunday, chapters, entries, reflection, friendEntries, friendships } = data
   const posted = entries.some((entry) => entry.week_start === sunday)
   const latest = entries[0] as Entry | undefined
+  const pastWeek = entries.find((entry) => entry.id === params.get('week'))
   const justSaved = posted && Boolean(location.state?.weekSaved)
   const hasFriends = friendships.some((f) => f.status === 'accepted')
   const requests = friendships.filter(
@@ -306,7 +235,6 @@ export default function Home() {
           key={latest.id}
           entry={latest}
           reflection={reflection}
-          today={today}
           onSaved={(saved) =>
             setData((d) =>
               d && { ...d, entries: d.entries.map((e) => (e.id === saved.id ? saved : e)) },
@@ -318,7 +246,11 @@ export default function Home() {
       )}
 
       <div className="front-lower">
-        <Log entries={entries} chapters={chapters} posted={posted} />
+        <Log
+          entries={posted ? entries.slice(1) : entries}
+          chapters={chapters}
+          latestId={latest?.id}
+        />
 
         <section>
           <div className="front-head">
@@ -347,22 +279,24 @@ export default function Home() {
             </p>
           )}
 
-          <ul className="friends">
-            {friendEntries.map((entry) => (
-              <li key={entry.id}>
-                <button type="button" onClick={() => setOpenEntry(entry)}>
-                  <Avatar person={entry.author} />
-                  <span>
-                    <strong>“{entry.title}”</strong>
-                    <span className="muted">{entry.author.username}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {posted && friendEntries.length > 0 && (
+            <FriendCircles entries={friendEntries} userId={profile.id} onOpen={setOpenEntry} />
+          )}
         </section>
       </div>
 
+      {pastWeek && (
+        <PastWeek
+          key={pastWeek.id}
+          entry={pastWeek}
+          latestId={latest?.id}
+          onClose={() => {
+            // Opened from the Log: go back, so Back doesn't open it again later
+            if (location.state?.openedHere) navigate(-1)
+            else navigate('/', { replace: true, state: location.state })
+          }}
+        />
+      )}
       {openEntry && (
         <FriendEntry key={openEntry.id} entry={openEntry} onClose={() => setOpenEntry(null)} />
       )}

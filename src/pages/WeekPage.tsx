@@ -5,6 +5,7 @@ import { ENTRY_COLUMNS, SECTIONS, goalsIn, stepsOf, type Entry } from '../lib/en
 import { STEP_PATHS, toSaturday, toSunday, todayIn } from '../lib/onboarding'
 import { weekDraftKey } from '../lib/weekDraft'
 import { formatDate, weekLabel, weeksBetween } from '../lib/weeks'
+import GrowText from './GrowText'
 import InfoTip from './InfoTip'
 import MarkButtons from './MarkButtons'
 import RateFooter from './RateFooter'
@@ -332,104 +333,8 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
     edit({ plan: { ...draft.plan, [section]: goals } })
 
   return (
-    <div className="entry-grid">
-      <section className="card">
-        <h2>Set your goals for the week of {formatDate(data.sunday)}</h2>
-
-        {SECTIONS.map((section) => {
-          const goals = draft.plan[section.id]
-          const editGoal = (key: string, change: Partial<PlanGoal>) =>
-            setGoals(section.id, goals.map((g) => (g.key === key ? { ...g, ...change } : g)))
-          return (
-            <div key={section.id} className="goal-group plan-group">
-              <h3 className="section-label">
-                {section.name} <InfoTip about={section.name} text={section.tip} />
-              </h3>
-
-              {goals.map((goal, i) => (
-                <div key={goal.key} className="plan-goal">
-                  <div className="plan-row">
-                    <input
-                      aria-label={`${section.name} goal ${i + 1}`}
-                      placeholder={section.example}
-                      autoFocus={goal.key === focusKey}
-                      maxLength={200}
-                      value={goal.text}
-                      onChange={(e) => editGoal(goal.key, { text: e.target.value })}
-                    />
-                    <button
-                      type="button"
-                      className="add-step"
-                      title="Add a sub-goal"
-                      aria-label={`Add a sub-goal to ${goal.text || 'this goal'}`}
-                      onClick={() => {
-                        const step = { key: crypto.randomUUID(), text: '' }
-                        editGoal(goal.key, { steps: [...goal.steps, step] })
-                        setFocusKey(step.key)
-                      }}
-                    >
-                      +
-                    </button>
-                    <button
-                      type="button"
-                      className="remove"
-                      aria-label={`Remove ${section.name} goal ${i + 1}`}
-                      onClick={() => setGoals(section.id, goals.filter((g) => g.key !== goal.key))}
-                    >
-                      ✕
-                    </button>
-                  </div>
-
-                  {goal.steps.map((step) => (
-                    <div key={step.key} className="plan-row plan-step">
-                      <input
-                        aria-label="Sub-goal"
-                        placeholder="Sub-goal (doesn't count toward your rate)"
-                        autoFocus={step.key === focusKey}
-                        maxLength={200}
-                        value={step.text}
-                        onChange={(e) =>
-                          editGoal(goal.key, {
-                            steps: goal.steps.map((s) =>
-                              s.key === step.key ? { ...s, text: e.target.value } : s,
-                            ),
-                          })
-                        }
-                      />
-                      <button
-                        type="button"
-                        className="remove"
-                        aria-label="Remove sub-goal"
-                        onClick={() =>
-                          editGoal(goal.key, { steps: goal.steps.filter((s) => s.key !== step.key) })
-                        }
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              ))}
-
-              <button
-                type="button"
-                className="add-goal"
-                title="Add a goal"
-                aria-label={`Add a ${section.name} goal`}
-                onClick={() => {
-                  const goal = newGoal()
-                  setGoals(section.id, [...goals, goal])
-                  setFocusKey(goal.key)
-                }}
-              >
-                +
-              </button>
-            </div>
-          )
-        })}
-      </section>
-
-      <div className="entry-side">
+    <div className="plan">
+      <div className="plan-top">
         <section className="card">
           <h2><label htmlFor="week-title">Name your week</label></h2>
           <input
@@ -452,16 +357,118 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
               : draft.answer.trim() || 'You skipped the prompt this week. Go back to answer it, or just set your goals.'}
           </p>
         </section>
+      </div>
 
-        <div>
-          {error && <p className="entry-error" role="alert">{error}</p>}
-          <div className="step-footer">
-            <button type="button" className="outline" onClick={() => edit({ step: 2 })}>← Back</button>
-            <span>3 / 3</span>
-            <button type="button" className="accept" disabled={saving} onClick={onDone}>
-              {saving ? 'Saving…' : 'Done ✓'}
-            </button>
-          </div>
+      <section className="card">
+        <h2>Set your goals for the week of {formatDate(data.sunday)}</h2>
+
+        <div className="week-columns plan-columns">
+          {SECTIONS.map((section) => {
+            const goals = draft.plan[section.id]
+            const editGoal = (key: string, change: Partial<PlanGoal>) =>
+              setGoals(section.id, goals.map((g) => (g.key === key ? { ...g, ...change } : g)))
+            return (
+              <div key={section.id} className="goal-group plan-group">
+                <h3 className="section-label">
+                  {section.name} <InfoTip about={section.name} text={section.tip} />
+                </h3>
+
+                {goals.map((goal, i) => (
+                  <div key={goal.key} className="plan-goal">
+                    <div className="plan-row">
+                      <GrowText
+                        oneLine
+                        onEnter={() => {}}
+                        aria-label={`${section.name} goal ${i + 1}`}
+                        placeholder={section.example}
+                        autoFocus={goal.key === focusKey}
+                        maxLength={200}
+                        value={goal.text}
+                        onChange={(text) => editGoal(goal.key, { text })}
+                      />
+                      <button
+                        type="button"
+                        className="add-step"
+                        title="Add a sub-goal"
+                        aria-label={`Add a sub-goal to ${goal.text || 'this goal'}`}
+                        onClick={() => {
+                          const step = { key: crypto.randomUUID(), text: '' }
+                          editGoal(goal.key, { steps: [...goal.steps, step] })
+                          setFocusKey(step.key)
+                        }}
+                      >
+                        +
+                      </button>
+                      <button
+                        type="button"
+                        className="remove"
+                        aria-label={`Remove ${section.name} goal ${i + 1}`}
+                        onClick={() => setGoals(section.id, goals.filter((g) => g.key !== goal.key))}
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    {goal.steps.map((step) => (
+                      <div key={step.key} className="plan-row plan-step">
+                        <GrowText
+                          oneLine
+                          onEnter={() => {}}
+                          aria-label="Sub-goal"
+                          placeholder="Sub-goal"
+                          autoFocus={step.key === focusKey}
+                          maxLength={200}
+                          value={step.text}
+                          onChange={(text) =>
+                            editGoal(goal.key, {
+                              steps: goal.steps.map((s) =>
+                                s.key === step.key ? { ...s, text } : s,
+                              ),
+                            })
+                          }
+                        />
+                        <button
+                          type="button"
+                          className="remove"
+                          aria-label="Remove sub-goal"
+                          onClick={() =>
+                            editGoal(goal.key, { steps: goal.steps.filter((s) => s.key !== step.key) })
+                          }
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+
+                <button
+                  type="button"
+                  className="add-goal"
+                  title="Add a goal"
+                  aria-label={`Add a ${section.name} goal`}
+                  onClick={() => {
+                    const goal = newGoal()
+                    setGoals(section.id, [...goals, goal])
+                    setFocusKey(goal.key)
+                  }}
+                >
+                  +
+                </button>
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      <div>
+        {error && <p className="entry-error" role="alert">{error}</p>}
+        <div className="step-footer">
+          <button type="button" className="outline" onClick={() => edit({ step: 2 })}>← Back</button>
+          <span>3 / 3</span>
+          <button type="button" className="accept" disabled={saving} onClick={onDone}>
+            {saving ? 'Saving…' : 'Done ✓'}
+          </button>
         </div>
       </div>
     </div>

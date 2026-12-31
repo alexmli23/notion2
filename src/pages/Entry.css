@@ -1,6 +1,6 @@
 /* Used with Home.css, which sets the colors and shared card and button styles */
 
-.entry-page > * { max-width: 1320px; margin-inline: auto !important; }
+.entry-page > * { max-width: 960px; margin-inline: auto !important; }
 
 .home .section-label {
   color: var(--ink);
@@ -121,6 +121,13 @@
 
 .info:hover [role='tooltip'], .info:focus-within [role='tooltip'] { visibility: visible; }
 
+/* On phones, tooltips start at the heading's edge so they fit on the screen */
+@media (max-width: 560px) {
+  :has(> .info) { position: relative; }
+  .info { position: static; }
+  .info [role='tooltip'] { left: 0; max-width: min(280px, calc(100vw - 90px)); }
+}
+
 /* Side column */
 
 .prompt-card { padding: 18px; border-radius: 20px; background: var(--accent-soft); overflow-wrap: anywhere; }
@@ -181,7 +188,7 @@
 .neighbors a { color: var(--accent-text); font-weight: 650; text-decoration: none; }
 
 /* About */
-.home.about > * { max-width: 1000px; margin-inline: auto; }
+.home.about > * { max-width: 960px; margin-inline: auto; }
 .about-hero { padding: 48px 44px; border-radius: 24px; background: var(--accent-deep); color: #e6ede8; font-size: 17px; }
 .home .about-hero h1 { max-width: 800px; margin: 12px 0; color: #fff; font-size: 36px; line-height: 1.2; }
 .home .about-hero p { max-width: 780px; margin-top: 10px; }
@@ -297,7 +304,7 @@
 .friend-name { flex: 1; min-width: 100px; overflow-wrap: anywhere; }
 
 /* Sub-goals, wherever they show up */
-.home :is(.step, .step-edit textarea, .plan-step input, .add-step, .top-goal small) { color: var(--subgoal); }
+.home :is(.step, .step-edit textarea, .add-step, .top-goal small) { color: var(--subgoal); }
 
 /* Text boxes that grow with their text: a hidden copy of the text sets the size */
 .grow { display: grid; flex: 1; min-width: 0; }
@@ -320,6 +327,7 @@
 /* A week's goals, always editable */
 .edit-goal { margin-top: 8px; }
 .goal-edit { display: flex; align-items: flex-start; gap: 6px; }
+.goal-tools { display: flex; flex: none; align-items: flex-start; gap: 6px; }
 .goal-edit .trash { margin-top: 4px; }
 .home .confirm-delete { display: flex; gap: 14px; margin: 6px 0 0 12px; color: var(--ink-muted); font-size: 13px; }
 .note-edit { margin: 4px 0 0 24px; font-size: 14px; }
@@ -353,4 +361,4 @@
 .comment-reply { margin: 8px 0 8px 12px; padding-left: 10px; border-left: 2px solid var(--line); overflow-wrap: anywhere; }
 .friend-comment .thread-new { margin-top: 8px; }
 .thread-new button { flex: none; }
-.home .step-edit .grow > textarea { color: var(--subgoal); }
+.home :is(.step-edit, .plan-step) .grow > textarea { color: var(--subgoal); }

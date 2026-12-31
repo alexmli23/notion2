@@ -184,19 +184,23 @@
 .home.front .week-title .grow { margin-left: -9px; }
 .home.front .week-title .grow::after, .home.front .week-title textarea { padding: 4px 8px; line-height: 1.05; letter-spacing: inherit; }
 
-.week-links { display: flex; align-items: center; gap: 24px; padding-bottom: 8px; }
-.home.front .week-links .outline { padding: 0; border: 0; border-radius: 4px; background: none; color: var(--accent-text); font-weight: 600; }
-.home.front .week-links .outline:hover { text-decoration: underline; }
+.week-dates { display: flex; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+.week-dates p { margin-right: 10px; }
+.week-dates .copy-week { display: contents; }
+.week-dates .copy-fallback { order: 1; }
+.home .icon-button { display: grid; flex: none; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--accent-text); }
+.home .icon-button:hover { background: var(--hover); }
+.icon-button .icon { width: 18px; height: 18px; }
 
-.week-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 56px; margin-top: 36px; }
+.week-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 56px; margin-top: 20px; }
 .home.front .goal-group { margin-top: 0; }
 .home.front .week-columns .section-label { color: var(--accent-text); font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none; }
 
 .front .edit-goal { margin-top: 0; }
-.front .goal-edit { position: relative; padding: 5px 0; }
-.home.front .goal-edit > .grow, .top-goal > span { font-size: 18px; }
-.top-goal { display: flex; align-items: flex-start; gap: 6px; padding: 5px 0; }
-.top-goal > span { flex: 1; min-width: 0; padding: 4px 0; line-height: 1.4; overflow-wrap: anywhere; }
+.front .goal-edit { position: relative; gap: 0; }
+.home.front .goal-edit > .grow, .top-goal > span { font-size: 16px; }
+.top-goal { display: flex; align-items: flex-start; }
+.top-goal > span { flex: 1; min-width: 0; padding: 6px 0; line-height: 1.4; overflow-wrap: anywhere; }
 .top-goal small { display: block; font-size: 14px; }
 .home.front :is(.done, .missed) > :is(span:not(.grow), .grow > textarea), .home.front :is(.done, .missed) > .grow > textarea { color: var(--ink-muted); }
 .home.front .top-goal.done > span, .home.front .done > .grow > textarea { text-decoration: line-through; }
@@ -208,46 +212,97 @@
 .home.front .mark.yes[aria-pressed='true'] { color: light-dark(var(--good), #5fc48c); }
 .home.front .mark.no[aria-pressed='true'] { color: light-dark(var(--bad), #ee7a6d); }
 
-.add-word { display: none; }
-.home.front .add-goal { display: flex; align-items: center; gap: 10px; width: auto; height: 34px; margin: 5px 0 0 -4px; padding: 0 8px 0 4px; border: 0; background: none; color: var(--ink-muted); font-size: 16px; }
-.home.front .add-goal span:first-child { font-size: 22px; line-height: 1; }
-.home.front .add-goal:hover { background: none; color: var(--accent-text); }
-.front .add-word { display: inline; }
+/* Marks come before the goal, lined up under the section's name */
+.home.front .mark { width: 34px; height: 34px; }
+.home.front .mark .icon { width: 18px; height: 18px; }
+.front .mark-pair { gap: 0; margin-left: -8px; margin-right: 6px; }
+.front .goal-edit > .grow { margin-left: 0; }
+.home.front .goal-edit > .grow::after, .home.front .goal-edit > .grow > textarea { padding: 5px 0; border-inline-color: transparent; }
+.home.front .goal-edit > .grow > textarea:focus { border-color: transparent; background: none; outline: 0; box-shadow: 0 1px 0 var(--accent); }
+.home.front .goal-edit > .grow > textarea:hover:not(:focus) { border-color: transparent; }
+.front .steps { margin: 0 0 6px 34px !important; }
+.home.front .confirm-delete { margin: 0 0 6px 66px; }
 
-.front-lower { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 44px !important; padding-top: 40px; border-top: 1px solid var(--line); }
+.goal-group-title { display: flex; align-items: center; gap: 2px; min-height: 36px; }
+.home.front .goal-group-title .add-goal { width: 36px; height: 36px; margin: 0; padding: 0 0 2px; border: 0; border-radius: 8px; background: none; color: var(--accent-text); font-size: 22px; }
+.home.front .goal-group-title .add-goal:hover { background: var(--hover); }
+.home.front .marked-toggle { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 8px 0 0; border: 0; border-radius: 8px; background: none; color: var(--ink-muted); font-weight: 600; }
+.home.front .marked-toggle:hover { color: var(--ink); }
+.marked-toggle[aria-expanded='true'] .icon { transform: rotate(90deg); }
+
+/* The goals always take the same room, so the page below them stays put */
+.goal-scroll { height: 216px; margin-inline: -8px; padding-inline: 8px; overflow-y: auto; }
+
+/* Shadows at the edges show there's more to scroll to */
+.fade-scroll {
+  --shade: light-dark(rgb(138 127 100 / 0.25), rgb(0 0 0 / 0.6));
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  background:
+    linear-gradient(var(--page) 40%, transparent) top / 100% 28px no-repeat local,
+    linear-gradient(transparent, var(--page) 60%) bottom / 100% 28px no-repeat local,
+    linear-gradient(var(--shade), transparent) top / 100% 8px no-repeat scroll,
+    linear-gradient(transparent, var(--shade)) bottom / 100% 8px no-repeat scroll;
+}
+
+.front-lower { display: grid; grid-template-columns: minmax(0, 1fr) 349px; margin-top: 24px !important; padding-top: 24px; border-top: 1px solid var(--line); }
 .front-lower > section:first-child { padding-right: 48px; }
 .front-lower > section + section { padding-left: 48px; border-left: 1px solid var(--line); }
-.front-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; min-height: 44px; margin-bottom: 12px; }
+.home.front .front-lower > section + section h2 { font-size: 20px; }
+.front-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; min-height: 44px; margin-bottom: 8px; }
 
 .log-filter { display: flex; align-items: center; gap: 6px; color: var(--ink-muted); }
 .log-filter select { max-width: 180px; padding: 6px 4px; border: 0; border-radius: 6px; background: var(--page); color: var(--ink); font-weight: 600; }
 
-.log { max-height: 420px; overflow-y: auto; }
-.log li { position: relative; display: flex; align-items: center; gap: 14px; min-height: 52px; }
-.log li > div { flex: 1; min-width: 0; padding: 4px 0; line-height: 1.25; overflow-wrap: anywhere; }
-.log a { color: var(--ink); font-size: 17px; font-weight: 600; text-decoration: none; }
+.log { max-height: 300px; overflow-y: auto; }
+.home.front .log h3 { position: sticky; z-index: 1; top: 0; padding: 4px 0; background: var(--page); color: var(--accent-text); font-size: 15px; font-weight: 600; letter-spacing: 0; }
+.log section + section { margin-top: 8px; }
+.log li { position: relative; display: flex; align-items: center; gap: 16px; min-height: 44px; }
+.log a { flex: 1; min-width: 0; padding: 4px 0; color: var(--ink); font-size: 17px; font-weight: 600; line-height: 1.25; text-decoration: none; overflow-wrap: anywhere; }
 .log a::after { content: ''; position: absolute; inset: 0; } /* the whole row opens the week */
+.log a:focus-visible { outline: 0; }
+.home .log a:focus-visible::after { outline: 2px solid var(--accent-text); outline-offset: -2px; }
 .log li:hover a { text-decoration: underline; }
-.log div .muted { display: block; font-size: 14px; }
-.log li > span { flex: none; font-size: 16px; }
+.log li > span { flex: none; }
+.log li > .log-rate { min-width: 48px; font-size: 16px; text-align: right; }
 .log-rate { font-weight: 650; }
+.log-rate.muted { font-weight: 400; }
 .log-rate.high { color: var(--good-text); }
 .log-rate.mid { color: var(--mid-text); }
 .log-rate.low { color: var(--bad-text); }
-.home .log button { position: relative; z-index: 1; display: grid; flex: none; place-items: center; width: 34px; height: 34px; margin-right: -8px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ink-muted); }
-.home .log button:hover { background: var(--hover); color: var(--ink); }
-.home .log .icon { width: 20px; height: 20px; }
 
-.friends { display: flex; flex-wrap: wrap; gap: 20px 40px; }
-.home .friends button { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ink); line-height: 1.25; text-align: left; }
-.friends button > span:last-child { min-width: 0; overflow-wrap: anywhere; }
-.friends strong { display: block; font-size: 17px; }
-.friends button:hover strong { text-decoration: underline; }
-.friends .muted { font-size: 14px; }
-.front .avatar { width: 40px; height: 40px; font-size: 16px; }
+.friend-circles { display: grid; grid-template-columns: repeat(4, 64px); justify-content: space-between; gap: 12px 0; max-height: 300px; padding: 4px 0 !important; overflow-y: auto; scrollbar-width: thin; }
+.home .friend-circles button { display: grid; justify-items: center; gap: 6px; width: 64px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ink); }
+.friend-ring { display: grid; place-items: center; width: 56px; height: 56px; border: 3px solid var(--accent-text); border-radius: 50%; font-size: 20px; font-weight: 600; }
+.friend-circles button:hover .friend-ring { background: var(--hover); }
+.friend-label { max-width: 100%; overflow: hidden; font-size: 14px; font-weight: 600; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.friend-circles .seen .friend-ring { border: 1px solid var(--line); color: var(--ink-muted); font-weight: 400; }
+.friend-circles .seen .friend-label { color: var(--ink-muted); font-weight: 400; }
 
-@media (hover: hover) and (min-width: 700px) {
-  .front .goal-edit > .trash { position: absolute; top: 6px; left: 100%; } /* in the space between columns */
+/* One of your past weeks, over the page */
+.entry-dialog.past-week { width: min(680px, calc(100vw - 32px)); background: var(--page); }
+.past-bar { position: sticky; z-index: 1; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 14px 20px 10px 48px; background: var(--page); }
+.home .past-bar .friend-close { padding: 12px; }
+.past-body { padding: 8px 48px 48px; }
+.home.front .past-body h2 { font-size: 40px; line-height: 1.1; letter-spacing: -0.03em; }
+.past-body > p { margin-top: 12px; font-size: 16px; }
+.past-body section { margin-top: 24px; }
+.home .past-body h3 { margin-bottom: 4px; color: var(--accent-text); font-size: 15px; font-weight: 600; letter-spacing: 0; }
+.past-goal { display: flex; gap: 12px; padding: 5px 0; font-size: 16px; }
+.past-goal > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.past-mark { display: grid; flex: none; place-items: center; width: 18px; height: 23px; color: var(--ink-muted); }
+.past-mark.yes { color: var(--accent-text); }
+.past-goal:has(.past-mark.no) { color: var(--ink-muted); }
+.past-steps { margin-left: 30px !important; }
+.past-steps .past-goal { padding: 2px 0; color: var(--subgoal); font-size: 15px; }
+.past-note { margin-left: 30px !important; }
+.past-text { font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+@media (hover: hover) {
+  /* Over the end of the goal, so its text gets the full width the rest of the time */
+  .front .goal-tools { position: absolute; gap: 0; top: 1px; right: 0; padding-left: 16px; background: linear-gradient(90deg, transparent, var(--page) 14px); opacity: 0; }
+  .front .goal-edit:hover .goal-tools, .front .goal-tools:focus-within { opacity: 1; }
+  .front .goal-tools > * { opacity: 1; }
 }
 
 @media (max-width: 900px) {
@@ -255,6 +310,22 @@
   .week-columns { grid-template-columns: minmax(0, 1fr); }
   .front-lower { grid-template-columns: minmax(0, 1fr); }
   .front-lower > section:first-child { padding: 0 0 40px; }
+  .goal-scroll { height: auto; overflow: visible; background: none; }
   .front-lower > section + section { padding: 32px 0 0; border-width: 1px 0 0; border-top: 1px solid var(--line); }
 }
-@media (max-width: 560px) { .home.front { padding-top: 16px; } }
+@media (max-width: 560px) {
+  .home.front { padding-top: 16px; }
+  .friend-circles { display: flex; justify-content: flex-start; gap: 16px; overflow: auto hidden; }
+  .past-week.entry-dialog { width: 100vw; max-width: none; height: 100dvh; max-height: none; border-radius: 0; }
+  .past-bar { padding: 8px 8px 8px 20px; }
+  .past-body { padding: 8px 20px 40px; }
+  .home.front .past-body h2 { font-size: 32px; }
+}
+@media (pointer: coarse) {
+  .home.front .mark, .home .icon-button, .home.front .goal-group-title .add-goal { width: 44px; height: 44px; }
+  .front .mark-pair { margin-left: -13px; }
+  .home.front .goal-edit > .grow::after, .home.front .goal-edit > .grow > textarea { padding-block: 10px; }
+  .top-goal > span { padding-block: 11px; }
+  .home.front .marked-toggle { min-height: 44px; }
+  .front .goal-tools { padding-top: 6px; }
+}

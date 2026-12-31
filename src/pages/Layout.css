@@ -1,5 +1,6 @@
 .site-bar { position: sticky; z-index: 4; top: 0; padding: 14px var(--gutter); background: var(--page); }
 .site-bar > div { display: flex; align-items: center; gap: 10px; max-width: 1320px; min-height: 44px; margin: 0 auto; }
+.site-bar.on-home > div { max-width: 960px; } /* lines up with the home page */
 .site-bar .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .site-home { display: flex; align-items: center; gap: 8px; padding: 9px 10px 9px 0; border-radius: 12px; color: var(--ink); font-weight: 650; text-decoration: none; }
 .site-home:hover { background: var(--card); }

@@ -63,7 +63,7 @@ export default function Layout() {
 
   return (
     <>
-      <header className="site-bar">
+      <header className={pathname === '/' ? 'site-bar on-home' : 'site-bar'}>
         <div>
           <Link className="site-home" to="/" title="Home"><HomeIcon /> Trellis</Link>
           {account && (

@@ -173,7 +173,7 @@
 
 /* Home page: no cards, everything sits on the page */
 .home.front { padding-top: 26px; }
-.front > * { max-width: 1320px; margin-inline: auto !important; }
+.front > * { max-width: 960px; margin-inline: auto !important; }
 .home.front h2 { font-size: 24px; }
 .home .front-chapter { display: none; margin-bottom: 18px; color: var(--accent-text); font-weight: 600; text-decoration: none; }
 

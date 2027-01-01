@@ -222,12 +222,14 @@
 .chapter-weeks a:hover { background: var(--page); }
 .chapter-weeks b { min-width: 48px; color: var(--ink-muted); font-size: 14px; font-weight: 650; }
 .chapter-weeks a > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.new-chapter { display: grid; gap: 14px; }
+.new-chapter { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .home.entry-page .new-chapter { max-width: 680px; padding: 30px; }
-.new-chapter .dates { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.new-chapter .dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .new-chapter label { font-size: 14px; font-weight: 600; }
 .new-chapter input { margin-top: 6px; font-weight: 400; }
-.new-chapter .accept { justify-self: start; }
+.home.entry-page .edit-chapter { max-width: 960px; margin: 6px 0 20px; padding: 22px; }
+.delete-chapter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding-top: 14px; border-top: 1px solid var(--line-soft); font-size: 14px; }
+.delete-chapter p { flex-basis: 100%; }
 
 /* Friend's week pop-up */
 .friend-head {
@@ -329,7 +331,7 @@
 .goal-edit { display: flex; align-items: flex-start; gap: 6px; }
 .goal-tools { display: flex; flex: none; align-items: flex-start; gap: 6px; }
 .goal-edit .trash { margin-top: 4px; }
-.home .confirm-delete { display: flex; gap: 14px; margin: 6px 0 0 12px; color: var(--ink-muted); font-size: 13px; }
+.home .confirm-delete { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 6px 0 0 12px; color: var(--ink-muted); font-size: 13px; }
 .note-edit { margin: 4px 0 0 24px; font-size: 14px; }
 .entry-page textarea.reflection { margin-top: 10px; }
 
@@ -351,8 +353,16 @@
 @media (hover: hover) {
   .edit-goal .trash { opacity: 0; }
   .goal-edit:is(:hover, :focus-within) .trash, .step-edit:is(:hover, :focus-within) .trash { opacity: 1; }
-  .add-step { opacity: 0; }
-  :is(.edit-goal, .plan-goal):is(:hover, :focus-within) .add-step { opacity: 1; }
+  .edit-goal .add-step { opacity: 0; }
+
+  /* In the margin, so the goals still line up with the section's name */
+  .goal-edit, .plan-row { position: relative; }
+  .home .add-step { position: absolute; top: 2px; left: -22px; width: 22px; }
+  .edit-goal:is(:hover, :focus-within) .add-step { opacity: 1; }
+}
+@media (hover: none) {
+  .home .add-step { width: 32px; height: 44px; margin-block: -4px; }
+  .home.front .add-step { margin-block: 0; }
 }
 
 /* Comments and replies */

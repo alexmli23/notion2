@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useNavigate, useOutletContext, useSearchParams } from 'react-router'
 import { supabase } from '../lib/supabase'
 import { ENTRY_COLUMNS, SECTIONS, listedRate, rateLevel, type Entry } from '../lib/entries'
+import type { LayoutContext } from '../lib/layout'
 import { STEP_PATHS, toSunday, todayIn } from '../lib/onboarding'
 import { formatDate, weeksBetween } from '../lib/weeks'
+import EditChapter from './EditChapter'
 import StatsChart, { type Point } from './StatsChart'
 import { CheckIcon, CrossIcon, HalfIcon, TrashIcon } from './icons'
 import './Home.css'
@@ -33,6 +35,8 @@ type PageData = {
 }
 
 const GOAL_COLUMNS = 'id, chapter_id, section, text, status'
+const weekCount = (n: number) => `${n} ${n === 1 ? 'week' : 'weeks'}`
+const weeksLeft = (n: number) => (n === 0 ? 'Last week' : `${weekCount(n)} left`)
 const NO_TABLE = ['PGRST205', '42P01']
 
 async function loadChapters(): Promise<PageData | string> {
@@ -79,6 +83,7 @@ async function loadChapters(): Promise<PageData | string> {
 function ChapterGoals({ chapterId, initial }: { chapterId: string; initial: ChapterGoal[] }) {
   const [goals, setGoals] = useState(initial)
   const [drafts, setDrafts] = useState<Record<string, string>>({}) // new goals, by section
+  const [removing, setRemoving] = useState('') // the goal being confirmed
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -134,33 +139,58 @@ function ChapterGoals({ chapterId, initial }: { chapterId: string; initial: Chap
             <h3 className="section-label">{section.name}</h3>
             <ul>
               {inSection.map((goal) => (
-                <li key={goal.id} className="goal chapter-goal">
-                  <span className="goal-text">{goal.text}</span>
-                  <span className="status-name">
-                    {STATUSES.find((s) => s.id === goal.status)?.name}
-                  </span>
-                  {STATUSES.map(({ id, name, className, Icon }) => (
-                    <button
-                      key={id}
-                      type="button"
-                      className={`mark ${className}`}
-                      title={name}
-                      aria-label={`${name}: ${goal.text}`}
-                      aria-pressed={goal.status === id}
-                      onClick={() => setStatus(goal, goal.status === id ? null : id)}
-                    >
-                      <Icon />
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    className="trash"
-                    title="Remove"
-                    aria-label={`Remove ${goal.text}`}
-                    onClick={() => remove(goal)}
-                  >
-                    <TrashIcon />
-                  </button>
+                <li key={goal.id}>
+                  <div className="goal chapter-goal">
+                    <span className="goal-text">{goal.text}</span>
+                    <span className="status-name">
+                      {STATUSES.find((s) => s.id === goal.status)?.name}
+                    </span>
+                    {STATUSES.map(({ id, name, className, Icon }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        className={`mark ${className}`}
+                        title={name}
+                        aria-label={`${name}: ${goal.text}`}
+                        aria-pressed={goal.status === id}
+                        onClick={() => setStatus(goal, goal.status === id ? null : id)}
+                      >
+                        <Icon />
+                      </button>
+                    ))}
+                    {removing !== goal.id && (
+                      <button
+                        type="button"
+                        className="trash"
+                        title="Delete goal"
+                        aria-label={`Delete goal: ${goal.text}`}
+                        onClick={() => setRemoving(goal.id)}
+                      >
+                        <TrashIcon />
+                      </button>
+                    )}
+                  </div>
+                  {removing === goal.id && (
+                    <p className="confirm-delete">
+                      Delete this goal?
+                      <button
+                        type="button"
+                        className="link-button"
+                        autoFocus
+                        onClick={() => setRemoving('')}
+                      >
+                        Keep
+                      </button>
+                      <button
+                        type="button"
+                        className="link-button danger"
+                        disabled={busy}
+                        onClick={() => remove(goal)}
+                      >
+                        Delete
+                      </button>
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>
@@ -198,8 +228,11 @@ function ChapterGoals({ chapterId, initial }: { chapterId: string; initial: Chap
   )
 }
 
-function ChapterView({ data, chapter }: { data: PageData; chapter: Chapter }) {
+type ViewProps = { data: PageData; chapter: Chapter; reload: () => Promise<void> }
+
+function ChapterView({ data, chapter, reload }: ViewProps) {
   const navigate = useNavigate()
+  const [editing, setEditing] = useState(false)
   const { today, chapters, entries, goals, goalsMissing } = data
   const weeks = entries.filter((entry) => entry.chapter?.id === chapter.id)
   const points: Point[] = weeks
@@ -214,15 +247,41 @@ function ChapterView({ data, chapter }: { data: PageData; chapter: Chapter }) {
 
   return (
     <>
-      <div className="entry-top">
+      {editing ? (
+        <EditChapter
+          chapter={chapter}
+          chapters={chapters}
+          onCancel={() => setEditing(false)}
+          onSaved={async () => {
+            // Stay on this one, even if its new dates make another chapter the current one
+            navigate(`/chapter?id=${chapter.id}`, { replace: true })
+            await reload()
+            setEditing(false)
+          }}
+          onDeleted={async () => {
+            navigate('/chapter', { replace: true })
+            await reload()
+          }}
+        />
+      ) : <div className="entry-top">
         <div>
-          <h1>{chapter.name}</h1>
+          <div className="entry-title">
+            <h1>{chapter.name}</h1>
+            <button
+              type="button"
+              className="link-button"
+              aria-label="Edit chapter"
+              onClick={() => setEditing(true)}
+            >
+              Edit
+            </button>
+          </div>
           <p className="entry-meta">
             {formatDate(chapter.start_date)} – {formatDate(chapter.end_date)},{' '}
             {chapter.end_date.slice(0, 4)} ·{' '}
             {isNow
-              ? <><strong>Week {week} of {length}</strong> · {length - week} weeks left</>
-              : `${length} weeks`}
+              ? <><strong>Week {week} of {length}</strong> · {weeksLeft(length - week)}</>
+              : weekCount(length)}
           </p>
           {isNow && (
             <div className="chapter-progress" aria-hidden="true">
@@ -241,7 +300,7 @@ function ChapterView({ data, chapter }: { data: PageData; chapter: Chapter }) {
             </select>
           </label>
         )}
-      </div>
+      </div>}
 
       <div className="entry-grid">
         {goalsMissing ? (
@@ -314,6 +373,7 @@ export default function ChapterPage() {
   const [data, setData] = useState<PageData | null>(null)
   const [redirect, setRedirect] = useState('')
   const [failed, setFailed] = useState(false)
+  const { refreshMenu } = useOutletContext<LayoutContext>()
 
   useEffect(() => {
     let stale = false
@@ -332,6 +392,19 @@ export default function ChapterPage() {
     }
   }, [])
 
+  // After a chapter changes, for this page and the top bar
+  async function reload() {
+    refreshMenu()
+    try {
+      const result = await loadChapters()
+      if (typeof result === 'string') setRedirect(result)
+      else setData(result)
+    } catch (err) {
+      console.error(err)
+      setFailed(true)
+    }
+  }
+
   if (redirect) return <Navigate to={redirect} replace />
 
   // The one asked for, else the current one, else the latest
@@ -347,7 +420,9 @@ export default function ChapterPage() {
         <p className="entry-error" role="alert">We couldn't load this page. Refresh to try again.</p>
       )}
       {data && !chapter && <Navigate to="/chapter/new" replace />}
-      {data && chapter && <ChapterView data={data} chapter={chapter} />}
+      {data && chapter && (
+        <ChapterView key={chapter.id} data={data} chapter={chapter} reload={reload} />
+      )}
     </main>
   )
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { supabase } from '../lib/supabase'
 import { todayIn } from '../lib/onboarding'
+import { clearWeekDrafts } from '../lib/weekDraft'
 import { chapterProgress, formatDate, type ChapterProgress } from '../lib/weeks'
 import Branch from './Branch'
 import ChapterLink from './ChapterLink'
@@ -58,6 +59,7 @@ export default function Layout() {
 
   async function logOut() {
     await supabase.auth.signOut({ scope: 'local' })
+    if (account) clearWeekDrafts(account.id) // they're private, and someone else may use this browser next
     navigate('/login')
   }
 

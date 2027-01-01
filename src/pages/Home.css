@@ -172,7 +172,7 @@
 .home .banner-close { display: grid; padding: 8px; border: 0; background: none; color: inherit; }
 
 /* Home page: no cards, everything sits on the page */
-.home.front { padding-top: 26px; }
+.home.front { padding-top: 8px; }
 .front > * { max-width: 960px; margin-inline: auto !important; }
 .home.front h2 { font-size: 24px; }
 .home .front-chapter { display: none; margin-bottom: 18px; color: var(--accent-text); font-weight: 600; text-decoration: none; }
@@ -180,7 +180,8 @@
 .week-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 32px; }
 .week-head > div:first-child { flex: 1; min-width: min(100%, 300px); }
 .week-head .muted { font-size: 16px; }
-.home.front .week-title { font-size: clamp(48px, 7.5vw, 80px); font-weight: 750; line-height: 1.05; letter-spacing: -0.045em; }
+.home.front .week-title { font-size: clamp(41px, 6.4vw, 68px); font-weight: 750; line-height: 1.05; letter-spacing: -0.045em; }
+.home.front .week-title:not(.quiet) { padding-block: 5px; } /* as tall as the one you can type in */
 .home.front .week-title .grow { margin-left: -9px; }
 .home.front .week-title .grow::after, .home.front .week-title textarea { padding: 4px 8px; line-height: 1.05; letter-spacing: inherit; }
 
@@ -224,14 +225,15 @@
 .home.front .confirm-delete { margin: 0 0 6px 66px; }
 
 .goal-group-title { display: flex; align-items: center; gap: 2px; min-height: 36px; }
-.home.front .goal-group-title .add-goal { width: 36px; height: 36px; margin: 0; padding: 0 0 2px; border: 0; border-radius: 8px; background: none; color: var(--accent-text); font-size: 22px; }
-.home.front .goal-group-title .add-goal:hover { background: var(--hover); }
+.home .goal-group-title .add-goal { width: 36px; height: 36px; margin: 0; padding: 0 0 2px; border: 0; border-radius: 8px; background: none; color: var(--accent-text); font-size: 22px; }
+.home .goal-group-title .add-goal:hover { background: var(--hover); }
 .home.front .marked-toggle { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 8px 0 0; border: 0; border-radius: 8px; background: none; color: var(--ink-muted); font-weight: 600; }
 .home.front .marked-toggle:hover { color: var(--ink); }
 .marked-toggle[aria-expanded='true'] .icon { transform: rotate(90deg); }
 
 /* The goals always take the same room, so the page below them stays put */
-.goal-scroll { height: 216px; margin-inline: -8px; padding-inline: 8px; overflow-y: auto; }
+.goal-scroll { height: 216px; margin-inline: -30px -8px; padding-inline: 30px 8px; overflow-y: auto; }
+.goal-scroll.fade-scroll { background-origin: content-box; }
 
 /* Shadows at the edges show there's more to scroll to */
 .fade-scroll {
@@ -303,6 +305,7 @@
   .front .goal-tools { position: absolute; gap: 0; top: 1px; right: 0; padding-left: 16px; background: linear-gradient(90deg, transparent, var(--page) 14px); opacity: 0; }
   .front .goal-edit:hover .goal-tools, .front .goal-tools:focus-within { opacity: 1; }
   .front .goal-tools > * { opacity: 1; }
+  .home.front .add-step { left: -30px; }
 }
 
 @media (max-width: 900px) {
@@ -314,7 +317,6 @@
   .front-lower > section + section { padding: 32px 0 0; border-width: 1px 0 0; border-top: 1px solid var(--line); }
 }
 @media (max-width: 560px) {
-  .home.front { padding-top: 16px; }
   .friend-circles { display: flex; justify-content: flex-start; gap: 16px; overflow: auto hidden; }
   .past-week.entry-dialog { width: 100vw; max-width: none; height: 100dvh; max-height: none; border-radius: 0; }
   .past-bar { padding: 8px 8px 8px 20px; }
@@ -322,7 +324,7 @@
   .home.front .past-body h2 { font-size: 32px; }
 }
 @media (pointer: coarse) {
-  .home.front .mark, .home .icon-button, .home.front .goal-group-title .add-goal { width: 44px; height: 44px; }
+  .home.front .mark, .home .icon-button, .home .goal-group-title .add-goal { width: 44px; height: 44px; }
   .front .mark-pair { margin-left: -13px; }
   .home.front .goal-edit > .grow::after, .home.front .goal-edit > .grow > textarea { padding-block: 10px; }
   .top-goal > span { padding-block: 11px; }

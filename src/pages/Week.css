@@ -63,7 +63,6 @@
 .plan-columns { column-gap: 28px; }
 .home .plan-columns .goal-group { margin-top: 0; }
 .plan-row { display: flex; align-items: flex-start; gap: 4px; margin-top: 6px; }
-.home .plan-row .add-step { margin-top: 3px; }
 .home .plan-row .remove { margin-top: 5px; }
 .plan .step-footer { margin-top: 0; }
 
@@ -76,6 +75,9 @@
 }
 .plan-row .link-button { flex: none; font-size: 13px; }
 .plan-step { padding-left: 24px; }
+@media (hover: none) {
+  .plan-step { padding-left: 60px; } /* in from the goal's box, which the + pushes over */
+}
 
 .home .remove {
   flex: none;

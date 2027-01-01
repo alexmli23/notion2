@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router'
 import { supabase } from '../lib/supabase'
 import { ENTRY_COLUMNS, SECTIONS, goalsIn, stepsOf, type Entry } from '../lib/entries'
 import { STEP_PATHS, toSaturday, toSunday, todayIn } from '../lib/onboarding'
-import { weekDraftKey } from '../lib/weekDraft'
+import { clearWeekDrafts, loadWeekDraft, saveWeekDraft, weekDraftKey } from '../lib/weekDraft'
 import { formatDate, weekLabel, weeksBetween } from '../lib/weeks'
 import GrowText from './GrowText'
 import InfoTip from './InfoTip'
@@ -111,16 +111,22 @@ async function loadWeek(): Promise<WeekData | string> {
 
 const draftKey = (data: WeekData) => weekDraftKey(data.userId, data.sunday)
 
+/** What's already saved about last week. */
+const savedReview = (data: WeekData): Pick<Draft, 'marks' | 'reflection'> => ({
+  marks: Object.fromEntries(
+    (data.last?.goals ?? []).map((g) => [
+      g.id,
+      { completed: g.result?.completed ?? null, note: g.note?.text ?? '' },
+    ]),
+  ),
+  reflection: data.reflection,
+})
+
 function startingDraft(data: WeekData): Draft {
+  const review = savedReview(data)
   const fresh: Draft = {
     step: 1,
-    marks: Object.fromEntries(
-      (data.last?.goals ?? []).map((g) => [
-        g.id,
-        { completed: g.result?.completed ?? null, note: g.note?.text ?? '' },
-      ]),
-    ),
-    reflection: data.reflection,
+    ...review,
     answer: '',
     title: '',
     plan: {
@@ -129,12 +135,23 @@ function startingDraft(data: WeekData): Draft {
       side_quests: [newGoal()],
     },
   }
-  try {
-    const saved = sessionStorage.getItem(draftKey(data))
-    return saved ? { ...fresh, ...JSON.parse(saved) } : fresh
-  } catch {
-    return fresh
+  const saved = loadWeekDraft(draftKey(data))
+  if (!saved) return fresh
+
+  // Last week may have been edited elsewhere since, so only what was changed in the draft wins
+  const { base, ...draft } = saved as Draft & { base?: typeof review }
+  const marks = { ...review.marks }
+  for (const id of Object.keys(marks)) {
+    const mine = draft.marks?.[id]
+    const before = base?.marks[id]
+    if (!mine) continue
+    marks[id] = {
+      completed: mine.completed === before?.completed ? marks[id].completed : mine.completed,
+      note: mine.note === before?.note ? marks[id].note : mine.note,
+    }
   }
+  const reflection = draft.reflection === base?.reflection ? review.reflection : draft.reflection
+  return { ...fresh, ...draft, marks, reflection }
 }
 
 function Review({ data, draft, edit }: StepProps) {
@@ -369,23 +386,28 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
               setGoals(section.id, goals.map((g) => (g.key === key ? { ...g, ...change } : g)))
             return (
               <div key={section.id} className="goal-group plan-group">
-                <h3 className="section-label">
-                  {section.name} <InfoTip about={section.name} text={section.tip} />
-                </h3>
+                <div className="goal-group-title">
+                  <h3 className="section-label">
+                    {section.name} <InfoTip about={section.name} text={section.tip} />
+                  </h3>
+                  <button
+                    type="button"
+                    className="add-goal"
+                    title="Add a goal"
+                    aria-label={`Add a ${section.name} goal`}
+                    onClick={() => {
+                      const goal = newGoal()
+                      setGoals(section.id, [...goals, goal])
+                      setFocusKey(goal.key)
+                    }}
+                  >
+                    +
+                  </button>
+                </div>
 
                 {goals.map((goal, i) => (
                   <div key={goal.key} className="plan-goal">
                     <div className="plan-row">
-                      <GrowText
-                        oneLine
-                        onEnter={() => {}}
-                        aria-label={`${section.name} goal ${i + 1}`}
-                        placeholder={section.example}
-                        autoFocus={goal.key === focusKey}
-                        maxLength={200}
-                        value={goal.text}
-                        onChange={(text) => editGoal(goal.key, { text })}
-                      />
                       <button
                         type="button"
                         className="add-step"
@@ -399,6 +421,16 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
                       >
                         +
                       </button>
+                      <GrowText
+                        oneLine
+                        onEnter={() => {}}
+                        aria-label={`${section.name} goal ${i + 1}`}
+                        placeholder={section.example}
+                        autoFocus={goal.key === focusKey}
+                        maxLength={200}
+                        value={goal.text}
+                        onChange={(text) => editGoal(goal.key, { text })}
+                      />
                       <button
                         type="button"
                         className="remove"
@@ -441,20 +473,6 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
                     ))}
                   </div>
                 ))}
-
-                <button
-                  type="button"
-                  className="add-goal"
-                  title="Add a goal"
-                  aria-label={`Add a ${section.name} goal`}
-                  onClick={() => {
-                    const goal = newGoal()
-                    setGoals(section.id, [...goals, goal])
-                    setFocusKey(goal.key)
-                  }}
-                >
-                  +
-                </button>
               </div>
             )
           })}
@@ -484,12 +502,11 @@ function WeekForm({ data }: { data: WeekData }) {
   const { last, chapter, sunday } = data
 
   useEffect(() => {
-    try {
-      sessionStorage.setItem(draftKey(data), JSON.stringify(draft))
-    } catch {
-      // Without storage the draft still works, it just won't survive a refresh
-    }
+    saveWeekDraft(draftKey(data), { ...draft, base: savedReview(data) })
   }, [data, draft])
+
+  // Earlier weeks can't be posted any more
+  useEffect(() => clearWeekDrafts(data.userId, draftKey(data)), [data])
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -522,11 +539,7 @@ function WeekForm({ data }: { data: WeekData }) {
       setSaving(false)
       return
     }
-    try {
-      sessionStorage.removeItem(draftKey(data))
-    } catch {
-      // Nothing was stored
-    }
+    clearWeekDrafts(data.userId)
     navigate('/', { state: { weekSaved: true } })
   }
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { SECTIONS } from '../lib/entries'
 import { markClass } from '../lib/results'
 import type { EntryDraft, GoalDraft } from '../lib/useEntryDraft'
+import ConfirmGoalDelete from './ConfirmGoalDelete'
 import GrowText from './GrowText'
 import MarkButtons from './MarkButtons'
 import { ChevronIcon, TrashIcon } from './icons'
@@ -70,6 +71,15 @@ export default function EntryEditor({ week, className, notes = false, compact = 
       <li key={goal.id} id={`goal-${goal.id}`} className="edit-goal">
         <div className={`goal-edit ${markClass(goal.completed)}`}>
           {compact && marks}
+          <button
+            type="button"
+            className="add-step"
+            title="Add a sub-goal"
+            aria-label={`Add a sub-goal to ${about}`}
+            onClick={() => addStep(goal)}
+          >
+            +
+          </button>
           <GrowText
             oneLine
             aria-label="Goal"
@@ -80,15 +90,6 @@ export default function EntryEditor({ week, className, notes = false, compact = 
             onChange={(text) => editGoal(goal.id, { text })}
           />
           <div className="goal-tools">
-            <button
-              type="button"
-              className="add-step"
-              title="Add a sub-goal"
-              aria-label={`Add a sub-goal to ${about}`}
-              onClick={() => addStep(goal)}
-            >
-              +
-            </button>
             {!compact && marks}
             {removing !== goal.id && (
               <button
@@ -105,15 +106,11 @@ export default function EntryEditor({ week, className, notes = false, compact = 
           </div>
         </div>
         {removing === goal.id && (
-          <p className="confirm-delete">
-            Delete this goal?
-            <button type="button" className="link-button" onClick={() => setRemoving('')}>
-              Keep
-            </button>
-            <button type="button" className="link-button danger" onClick={() => removeGoal(goal.id)}>
-              Delete
-            </button>
-          </p>
+          <ConfirmGoalDelete
+            goalId={goal.id}
+            onKeep={() => setRemoving('')}
+            onDelete={() => removeGoal(goal.id)}
+          />
         )}
 
         {goal.steps.length > 0 && <div className="steps">

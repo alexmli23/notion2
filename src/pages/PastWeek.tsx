@@ -10,6 +10,7 @@ import './Entry.css'
 type Props = {
   entry: Entry
   latestId: string | undefined
+  today: string
   onClose: () => void
 }
 
@@ -27,11 +28,11 @@ function Mark({ result }: { result: Goal['result'] }) {
 }
 
 // One of your earlier weeks in a pop-up, to read. Editing happens on the week's own page.
-export default function PastWeek({ entry, latestId, onClose }: Props) {
+export default function PastWeek({ entry, latestId, today, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const [reflection, setReflection] = useState('')
   const [error, setError] = useState('')
-  const rate = listedRate(entry, latestId)
+  const rate = listedRate(entry, latestId, today)
 
   useEffect(() => {
     const dialog = ref.current

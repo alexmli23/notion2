@@ -7,7 +7,7 @@ import {
   type Goal,
   type Person,
 } from '../lib/entries'
-import { STEP_PATHS, toSunday, todayIn } from '../lib/onboarding'
+import { STEP_PATHS, canPlanNext, toSunday, todayIn } from '../lib/onboarding'
 import { saveResult } from '../lib/results'
 import { savesSettled } from '../lib/saves'
 import { markInDraft, weekDraftKey } from '../lib/weekDraft'
@@ -40,6 +40,7 @@ type HomeData = {
   sunday: string
   chapters: Chapter[]
   entries: Entry[]
+  next: Entry | undefined // next week, if it's been planned early
   reflection: string // on this week, if it's posted
   friendEntries: Entry[]
   friendships: Friendship[]
@@ -96,7 +97,10 @@ async function loadHome(): Promise<HomeData | string> {
   const failed = chapters.error || entries.error || friendEntries.error || friendships.error
   if (failed) throw failed
 
-  const latest = entries.data?.[0]
+  // Next week stays out of the way until it starts
+  const all = entries.data as unknown as Entry[]
+  const started = all.filter((entry) => entry.week_start <= sunday)
+  const latest = started[0] as Entry | undefined
   let reflection = ''
   if (latest?.week_start === sunday) {
     const { data, error } = await supabase
@@ -113,7 +117,8 @@ async function loadHome(): Promise<HomeData | string> {
     today,
     sunday,
     chapters: chapters.data as Chapter[],
-    entries: entries.data as unknown as Entry[],
+    entries: started,
+    next: all.find((entry) => entry.week_start > sunday),
     reflection,
     friendEntries: friendEntries.data as unknown as Entry[],
     friendships: friendships.data as unknown as Friendship[],
@@ -191,11 +196,12 @@ export default function Home() {
   if (redirect) return <Navigate to={redirect} replace />
   if (!data) return error ? <p className="home" role="alert">{error}</p> : null
 
-  const { profile, today, sunday, chapters, entries, reflection, friendEntries, friendships } = data
+  const { profile, today, sunday, chapters, entries, next, reflection, friendEntries, friendships } = data
   const posted = entries.some((entry) => entry.week_start === sunday)
   const latest = entries[0] as Entry | undefined
   const pastWeek = entries.find((entry) => entry.id === params.get('week'))
-  const justSaved = posted && Boolean(location.state?.weekSaved)
+  const saved = location.state?.weekSaved // the Sunday of the week just posted
+  const justSaved = posted && saved === sunday
   const hasFriends = friendships.some((f) => f.status === 'accepted')
   const requests = friendships.filter(
     (f) => f.status === 'pending' && f.addressee_id === profile.id,
@@ -230,11 +236,29 @@ export default function Home() {
         </section>
       )}
 
+      {next && saved === next.week_start && (
+        <section className="saved-banner" role="status">
+          <span>
+            <strong>Next week saved ✓</strong> “{next.title}” will show up here on Sunday.
+          </span>
+          <button
+            type="button"
+            className="banner-close"
+            aria-label="Dismiss"
+            onClick={() => navigate('/', { replace: true, state: null })}
+          >
+            <CrossIcon />
+          </button>
+        </section>
+      )}
+
       {posted && latest ? (
         <ThisWeek
           key={latest.id}
           entry={latest}
           reflection={reflection}
+          next={next}
+          canPlanNext={canPlanNext(today)}
           onSaved={(saved) =>
             setData((d) =>
               d && { ...d, entries: d.entries.map((e) => (e.id === saved.id ? saved : e)) },
@@ -250,6 +274,7 @@ export default function Home() {
           entries={posted ? entries.slice(1) : entries}
           chapters={chapters}
           latestId={latest?.id}
+          today={today}
         />
 
         <section>
@@ -290,6 +315,7 @@ export default function Home() {
           key={pastWeek.id}
           entry={pastWeek}
           latestId={latest?.id}
+          today={today}
           onClose={() => {
             // Opened from the Log: go back, so Back doesn't open it again later
             if (location.state?.openedHere) navigate(-1)

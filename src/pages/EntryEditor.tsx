@@ -1,20 +1,21 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { SECTIONS } from '../lib/entries'
+import { useFoldedSteps } from '../lib/foldedSteps'
 import { markClass } from '../lib/results'
 import type { EntryDraft, GoalDraft } from '../lib/useEntryDraft'
 import ConfirmGoalDelete from './ConfirmGoalDelete'
 import GrowText from './GrowText'
+import InfoTip from './InfoTip'
 import MarkButtons from './MarkButtons'
-import { ChevronIcon, TrashIcon } from './icons'
+import StepsToggle from './StepsToggle'
+import { TrashIcon } from './icons'
 
 type Props = {
   week: EntryDraft
   className: string // how the sections are laid out
   notes?: boolean // show the notes written while reviewing the week
-  compact?: boolean // the home page: marks come first, and marked goals fold away
+  compact?: boolean // the home page: marks come first, and the goals scroll
 }
-
-const FOLD_DELAY = 1500 // long enough to see the mark, and to undo a wrong click
 
 // A week's goals, always ready to edit. Used on the home page and on the entry's own page.
 export default function EntryEditor({ week, className, notes = false, compact = false }: Props) {
@@ -22,49 +23,16 @@ export default function EntryEditor({ week, className, notes = false, compact = 
   const [removing, setRemoving] = useState('') // the goal being confirmed
   const [noting, setNoting] = useState('') // keeps a note open while you clear it
 
-  const [justMarked, setJustMarked] = useState<string[]>([]) // these stay put for a moment
-  const [unfolded, setUnfolded] = useState<string[]>([]) // sections showing their marked goals
-  const folding = useRef(new Map<string, number>())
-
-  useEffect(() => {
-    const timers = folding.current
-    return () => timers.forEach((timer) => clearTimeout(timer))
-  }, [])
-
-  function foldSoon(id: string) {
-    clearTimeout(folding.current.get(id))
-    const timer = window.setTimeout(() => {
-      const row = document.getElementById(`goal-${id}`)
-      const focused = row?.contains(document.activeElement) ? document.activeElement : null
-      if (focused instanceof HTMLTextAreaElement) return foldSoon(id) // still typing in it
-      folding.current.delete(id)
-      setJustMarked((ids) => ids.filter((other) => other !== id))
-      if (focused) {
-        // Its button is about to go, so don't leave the keyboard nowhere
-        const group = row?.closest('.goal-group')
-        requestAnimationFrame(() =>
-          group?.querySelector<HTMLElement>('.marked-toggle')?.focus({ preventScroll: true }),
-        )
-      }
-    }, FOLD_DELAY)
-    folding.current.set(id, timer)
-  }
-
-  function mark(goal: GoalDraft, completed: boolean | null) {
-    if (compact && goal.completed === null) {
-      setJustMarked((ids) => [...ids, goal.id])
-      foldSoon(goal.id)
-    }
-    editGoal(goal.id, { completed })
-  }
+  const { isFolded: stepsFolded, fold } = useFoldedSteps()
 
   function goalRow(goal: GoalDraft, example: string) {
     const about = goal.text || 'new goal'
+    const showSteps = goal.steps.length > 0 && !stepsFolded(goal.id)
     const marks = (
       <MarkButtons
         about={about}
         completed={goal.completed}
-        onChange={(completed) => mark(goal, completed)}
+        onChange={(completed) => editGoal(goal.id, { completed })}
       />
     )
     return (
@@ -76,7 +44,10 @@ export default function EntryEditor({ week, className, notes = false, compact = 
             className="add-step"
             title="Add a sub-goal"
             aria-label={`Add a sub-goal to ${about}`}
-            onClick={() => addStep(goal)}
+            onClick={() => {
+              if (stepsFolded(goal.id)) fold(goal.id, false) // so you can see the new one
+              addStep(goal)
+            }}
           >
             +
           </button>
@@ -89,6 +60,15 @@ export default function EntryEditor({ week, className, notes = false, compact = 
             value={goal.text}
             onChange={(text) => editGoal(goal.id, { text })}
           />
+          {goal.steps.length > 0 && (
+            <StepsToggle
+              about={about}
+              done={goal.steps.filter((s) => s.completed).length}
+              total={goal.steps.length}
+              open={showSteps}
+              onToggle={() => fold(goal.id, showSteps)}
+            />
+          )}
           <div className="goal-tools">
             {!compact && marks}
             {removing !== goal.id && (
@@ -113,7 +93,7 @@ export default function EntryEditor({ week, className, notes = false, compact = 
           />
         )}
 
-        {goal.steps.length > 0 && <div className="steps">
+        {showSteps && <div className="steps">
           {goal.steps.map((step) => (
             <div key={step.id} className="step-edit">
               <input
@@ -180,40 +160,25 @@ export default function EntryEditor({ week, className, notes = false, compact = 
         if (!compact) {
           return (
             <div key={section.id} className="goal-group">
-              <h3 className="section-label">{section.name}</h3>
+              <h3 className="section-label">
+                {section.name} <InfoTip about={section.name} text={section.tip} />
+              </h3>
               <ul>{goals.map((goal) => goalRow(goal, section.example))}</ul>
               {addButton}
             </div>
           )
         }
 
-        const isFolded = (g: GoalDraft) => g.completed !== null && !justMarked.includes(g.id)
-        const marked = goals.filter(isFolded)
-        const open = unfolded.includes(section.id)
         return (
           <div key={section.id} className="goal-group">
             <div className="goal-group-title">
-              <h3 className="section-label">{section.name}</h3>
+              <h3 className="section-label">
+                {section.name} <InfoTip about={section.name} text={section.tip} />
+              </h3>
               {addButton}
             </div>
-            <div className="goal-scroll fade-scroll">
-              <ul>{goals.filter((g) => !isFolded(g)).map((g) => goalRow(g, section.example))}</ul>
-              {marked.length > 0 && (
-                <button
-                  type="button"
-                  className="marked-toggle"
-                  aria-expanded={open}
-                  aria-label={`${marked.length} marked in ${section.name}`}
-                  onClick={() =>
-                    setUnfolded((ids) =>
-                      open ? ids.filter((id) => id !== section.id) : [...ids, section.id],
-                    )
-                  }
-                >
-                  <ChevronIcon /> {marked.length} marked
-                </button>
-              )}
-              {open && <ul>{marked.map((g) => goalRow(g, section.example))}</ul>}
+            <div className="goal-scroll">
+              <ul>{goals.map((goal) => goalRow(goal, section.example))}</ul>
             </div>
           </div>
         )

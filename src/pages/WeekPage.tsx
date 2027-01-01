@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { supabase } from '../lib/supabase'
 import { ENTRY_COLUMNS, SECTIONS, goalsIn, stepsOf, type Entry } from '../lib/entries'
-import { STEP_PATHS, toSaturday, toSunday, todayIn } from '../lib/onboarding'
+import { STEP_PATHS, canPlanNext, nextSunday, toSaturday, toSunday, todayIn } from '../lib/onboarding'
 import { clearWeekDrafts, loadWeekDraft, saveWeekDraft, weekDraftKey } from '../lib/weekDraft'
+import { useFoldedSteps } from '../lib/foldedSteps'
 import { formatDate, weekLabel, weeksBetween } from '../lib/weeks'
 import GrowText from './GrowText'
 import InfoTip from './InfoTip'
 import MarkButtons from './MarkButtons'
 import RateFooter from './RateFooter'
+import StepsToggle from './StepsToggle'
 import './Home.css'
 import './Entry.css'
 import './Week.css'
@@ -16,8 +18,10 @@ import './Week.css'
 type Chapter = { name: string; start_date: string; end_date: string }
 type WeekData = {
   userId: string
-  sunday: string
-  postedId: string | null // this week's entry, if it's already posted
+  thisSunday: string
+  sunday: string // the week being planned
+  early: boolean // it's next week, and this one isn't over
+  postedId: string | null // that week's entry, if it's already posted
   last: Entry | null
   reflection: string
   question: string | null
@@ -41,7 +45,7 @@ const UNMARKED: Mark = { completed: null, note: '' }
 const STEPS = ['Review', 'Prompt', 'Plan'] as const
 const newGoal = (): PlanGoal => ({ key: crypto.randomUUID(), text: '', steps: [] })
 
-async function loadWeek(): Promise<WeekData | string> {
+async function loadWeek(wantsNext: boolean): Promise<WeekData | string> {
   const { data: auth } = await supabase.auth.getSession()
   if (!auth.session) return '/login'
   const userId = auth.session.user.id
@@ -55,14 +59,27 @@ async function loadWeek(): Promise<WeekData | string> {
   if (!me) return '/login'
   if (STEP_PATHS[me.onboarding_step]) return STEP_PATHS[me.onboarding_step]
 
-  const sunday = toSunday(todayIn(me.time_zone))
-  const [current, last, prompt, chapter] = await Promise.all([
+  const today = todayIn(me.time_zone)
+  const thisSunday = toSunday(today)
+  const entryFor = (week: string) =>
     supabase
       .from('entries')
       .select('id')
       .eq('user_id', userId)
-      .eq('week_start', sunday)
-      .maybeSingle(),
+      .eq('week_start', week)
+      .maybeSingle()
+
+  // Next week only opens once this one is posted
+  let early = false
+  if (wantsNext && canPlanNext(today)) {
+    const { data, error } = await entryFor(thisSunday)
+    if (error) throw error
+    early = data !== null
+  }
+  const sunday = early ? nextSunday(today) : thisSunday
+
+  const [current, last, prompt, chapter] = await Promise.all([
+    entryFor(sunday),
     supabase
       .from('entries')
       .select(ENTRY_COLUMNS)
@@ -100,7 +117,9 @@ async function loadWeek(): Promise<WeekData | string> {
 
   return {
     userId,
+    thisSunday,
     sunday,
+    early,
     postedId: current.data?.id ?? null,
     last: lastEntry,
     reflection,
@@ -155,7 +174,8 @@ function startingDraft(data: WeekData): Draft {
 }
 
 function Review({ data, draft, edit }: StepProps) {
-  const [open, setOpen] = useState<Record<string, boolean>>({}) // expanded steps and notes
+  const [open, setOpen] = useState<Record<string, boolean>>({}) // expanded notes
+  const { isFolded, fold } = useFoldedSteps()
   const { last } = data
   if (!last) {
     return (
@@ -179,8 +199,12 @@ function Review({ data, draft, edit }: StepProps) {
     <div className="entry-grid">
       <section className="card">
         <div className="card-head">
-          <h2>How did “{last.title}” go?</h2>
-          <span>Mark each goal ✓ or ✕ · add a note if it helps</span>
+          <h2>{data.early ? <>How is “{last.title}” going?</> : <>How did “{last.title}” go?</>}</h2>
+          <span>
+            {data.early
+              ? 'Mark what you can · you can mark the rest later'
+              : 'Mark each goal ✓ or ✕ · add a note if it helps'}
+          </span>
         </div>
 
         {SECTIONS.map((section) => {
@@ -198,24 +222,20 @@ function Review({ data, draft, edit }: StepProps) {
               {goals.map((goal) => {
                 const { completed, note } = markOf(goal.id)
                 const steps = stepsOf(last, goal.id)
-                const stepsKey = `steps:${goal.id}`
-                const showSteps = steps.length > 0 && (open[stepsKey] ?? true)
+                const showSteps = steps.length > 0 && !isFolded(goal.id)
                 const noteKey = `note:${goal.id}`
                 return (
                   <div key={goal.id}>
                     <div className={`goal review-goal`}>
                       <span className="review-text">{goal.text}</span>
                       {steps.length > 0 && (
-                        <button
-                          type="button"
-                          className="steps-toggle"
-                          aria-expanded={showSteps}
-                          aria-label={`Sub-goals of ${goal.text}`}
-                          onClick={() => setOpen((o) => ({ ...o, [stepsKey]: !showSteps }))}
-                        >
-                          <span aria-hidden="true">{showSteps ? '▾' : '▸'}</span>
-                          {steps.filter((s) => markOf(s.id).completed).length}/{steps.length} steps
-                        </button>
+                        <StepsToggle
+                          about={goal.text}
+                          done={steps.filter((s) => markOf(s.id).completed).length}
+                          total={steps.length}
+                          open={showSteps}
+                          onToggle={() => fold(goal.id, showSteps)}
+                        />
                       )}
                       <button
                         type="button"
@@ -279,6 +299,7 @@ function Review({ data, draft, edit }: StepProps) {
         })}
 
         <RateFooter
+          over={!data.early}
           results={last.goals.filter((g) => !g.parent_id).map((g) => markOf(g.id).completed)}
         />
       </section>
@@ -289,8 +310,9 @@ function Review({ data, draft, edit }: StepProps) {
           <InfoTip about="the reflection" text="A few honest sentences." />
         </h2>
         <p className="week-question">
-          How did you do on your goals? What's working, what's not, and what did you learn over the
-          last week?
+          {data.early
+            ? "How are your goals going? What's working, what's not, and what have you learned this week?"
+            : "How did you do on your goals? What's working, what's not, and what did you learn over the last week?"}
         </p>
         <textarea
           id="week-reflection"
@@ -506,7 +528,7 @@ function WeekForm({ data }: { data: WeekData }) {
   }, [data, draft])
 
   // Earlier weeks can't be posted any more
-  useEffect(() => clearWeekDrafts(data.userId, draftKey(data)), [data])
+  useEffect(() => clearWeekDrafts(data.userId, (week) => week < data.thisSunday), [data])
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -535,12 +557,14 @@ function WeekForm({ data }: { data: WeekData }) {
       plan,
     })
     if (failed) {
-      setError(failed.code === '23505' ? "You've already posted this week." : failed.message)
+      setError(failed.code === '23505'
+        ? `You've already posted ${data.early ? 'next' : 'this'} week.`
+        : failed.message)
       setSaving(false)
       return
     }
-    clearWeekDrafts(data.userId)
-    navigate('/', { state: { weekSaved: true } })
+    clearWeekDrafts(data.userId, (week) => week === sunday)
+    navigate('/', { state: { weekSaved: sunday } })
   }
 
   return (
@@ -549,7 +573,7 @@ function WeekForm({ data }: { data: WeekData }) {
         <div>
           <h1>Weekly entry</h1>
           <p className="entry-meta">
-            {last ? <>Closing out <strong>{last.title}</strong> and planning</> : 'Planning'} the week of{' '}
+            {last ? <>{data.early ? 'Reviewing' : 'Closing out'} <strong>{last.title}</strong> and planning</> : 'Planning'} the week of{' '}
             {formatDate(sunday)}
             {chapter &&
               ` · ${chapter.name}, Week ${weeksBetween(chapter.start_date, sunday) + 1} of ${
@@ -587,10 +611,12 @@ export default function WeekPage() {
   const [data, setData] = useState<WeekData | null>(null)
   const [redirect, setRedirect] = useState('')
   const [failed, setFailed] = useState(false)
+  const [params] = useSearchParams()
+  const wantsNext = params.has('next')
 
   useEffect(() => {
     let stale = false
-    loadWeek()
+    loadWeek(wantsNext)
       .then((result) => {
         if (stale) return
         if (typeof result === 'string') setRedirect(result)
@@ -603,7 +629,7 @@ export default function WeekPage() {
     return () => {
       stale = true
     }
-  }, [])
+  }, [wantsNext])
 
   if (redirect) return <Navigate to={redirect} replace />
 
@@ -614,12 +640,20 @@ export default function WeekPage() {
       )}
       {data?.postedId && (
         <section className="card week-single">
-          <h1>You've already posted this week</h1>
-          <p className="muted">You can review it and plan the next one from Sunday.</p>
-          <p><Link className="posted-link" to={`/entry/${data.postedId}`}>Open this week →</Link></p>
+          <h1>You've already posted {data.early ? 'next' : 'this'} week</h1>
+          <p className="muted">
+            {data.early
+              ? 'It starts on Sunday. You can change it any time.'
+              : 'You can review it and plan the next one from Sunday.'}
+          </p>
+          <p>
+            <Link className="posted-link" to={`/entry/${data.postedId}`}>
+              Open {data.early ? 'next' : 'this'} week →
+            </Link>
+          </p>
         </section>
       )}
-      {data && !data.postedId && <WeekForm data={data} />}
+      {data && !data.postedId && <WeekForm key={data.sunday} data={data} />}
     </main>
   )
 }

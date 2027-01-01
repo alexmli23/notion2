@@ -23,7 +23,7 @@
 /* Step 1 */
 .review-goal { min-height: 40px; }
 
-.home :is(.steps-toggle, .note-button) {
+.home .note-button {
   flex: none;
   padding: 3px 6px;
   border: 0;
@@ -34,7 +34,7 @@
   font-weight: 600;
 }
 
-.home :is(.steps-toggle, .note-button):hover { background: var(--hover); }
+.home .note-button:hover { background: var(--hover); }
 .home .note-button.has-note { background: var(--accent-soft); color: var(--accent-text); }
 .goal-note-input { margin-top: 4px; }
 .home .week-question { margin: 8px 0 10px; color: var(--ink-muted); }
@@ -66,10 +66,6 @@
 .home .plan-row .remove { margin-top: 5px; }
 .plan .step-footer { margin-top: 0; }
 
-/* The last column's tooltip opens leftward so it stays on the page */
-@media (min-width: 901px) {
-  .plan-columns .goal-group:last-child .info [role='tooltip'] { right: -8px; left: auto; }
-}
 @media (max-width: 560px) {
   .plan-top { grid-template-columns: minmax(0, 1fr); }
 }

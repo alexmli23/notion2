@@ -18,7 +18,6 @@ export const MoonIcon = () => <Icon><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 
 export const ScreenIcon = () => (
   <Icon><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></Icon>
 )
-export const HomeIcon = () => <Icon><path d="M3 11l9-8 9 8M6 9v11h12V9" /></Icon>
 export const ChevronIcon = () => <Icon><path d="M9 6l6 6-6 6" /></Icon>
 export const CrossIcon = () => <Icon><path d="M6 6l12 12M18 6 6 18" /></Icon>
 export const HalfIcon = () => (

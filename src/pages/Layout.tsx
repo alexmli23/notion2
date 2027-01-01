@@ -7,9 +7,9 @@ import { chapterProgress, formatDate, type ChapterProgress } from '../lib/weeks'
 import Branch from './Branch'
 import ChapterLink from './ChapterLink'
 import type { LayoutContext } from '../lib/layout'
+import Logo from './Logo'
 import Notifications from './Notifications'
 import UserMenu, { type MenuProfile } from './UserMenu'
-import { HomeIcon } from './icons'
 import './Layout.css'
 
 type Account = { id: string; profile: MenuProfile; today: string; progress: ChapterProgress | null }
@@ -67,7 +67,7 @@ export default function Layout() {
     <>
       <header className="site-bar">
         <div>
-          <Link className="site-home" to="/" title="Home"><HomeIcon /> Trellis</Link>
+          <Link className="site-home" to="/" title="Home"><Logo /> Trellis</Link>
           {account && (
             <>
               <time className="site-date" dateTime={account.today}>

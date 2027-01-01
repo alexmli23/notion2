@@ -121,6 +121,17 @@
 
 .info:hover [role='tooltip'], .info:focus-within [role='tooltip'] { visibility: visible; }
 
+/* The last column's tooltip opens leftward so it stays on the page */
+@media (min-width: 901px) {
+  .week-columns > :last-child .info [role='tooltip'] { right: -8px; left: auto; }
+}
+
+@media (pointer: coarse) {
+  /* Easier to tap than it looks */
+  .home .info button { position: relative; }
+  .info button::after { content: ''; position: absolute; inset: -11px -9px; }
+}
+
 /* On phones, tooltips start at the heading's edge so they fit on the screen */
 @media (max-width: 560px) {
   :has(> .info) { position: relative; }
@@ -174,6 +185,14 @@
 .mark.yes[aria-pressed='true'] { border-color: var(--good); background: var(--good); color: #fff; }
 .mark.no[aria-pressed='true'] { border-color: var(--bad); background: var(--bad); color: #fff; }
 
+.home .fold-steps { display: flex; flex: none; justify-content: flex-end; align-items: center; gap: 2px; width: 52px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ink-muted); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.home .fold-steps:hover { background: var(--hover); }
+.fold-steps .icon { width: 14px; height: 14px; }
+.fold-steps[aria-expanded='true'] .icon { transform: rotate(90deg); }
+@media (pointer: coarse) {
+  .home .fold-steps { height: 44px; margin-block: -4px; }
+  .home.front .fold-steps { margin-block: 0; }
+}
 .step-edit { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
 .step-edit input[type='checkbox'] { flex: none; width: 16px; height: 16px; margin: 0; }
 .home button:disabled { opacity: 0.6; cursor: default; }

@@ -18,12 +18,13 @@ export function saveWeekDraft(key: string, draft: object) {
   }
 }
 
-/** Drops someone's saved drafts, or all but one. */
-export function clearWeekDrafts(userId: string, except?: string) {
+/** Drops someone's saved drafts, or only the ones for these weeks. */
+export function clearWeekDrafts(userId: string, which: (sunday: string) => boolean = () => true) {
+  const prefix = weekDraftKey(userId, '')
   try {
     for (const storage of [localStorage, sessionStorage]) {
       for (const key of Object.keys(storage)) {
-        if (key.startsWith(weekDraftKey(userId, '')) && key !== except) storage.removeItem(key)
+        if (key.startsWith(prefix) && which(key.slice(prefix.length))) storage.removeItem(key)
       }
     }
   } catch {

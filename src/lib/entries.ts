@@ -1,3 +1,5 @@
+import { weekOver } from './onboarding'
+
 // Focus is stored as 'pursuits', the name it had first
 export const SECTIONS = [
   {
@@ -75,11 +77,12 @@ export function rateOf(entry: Entry) {
 }
 
 /**
- * The rate to show in lists. Your latest week has no rate until every goal is
- * marked, since ticking goals off as you go isn't a review.
+ * The rate to show for a week. There's none until the week is over, and your latest week
+ * has none until every goal is marked, since ticking goals off as you go isn't a review.
  */
-export const listedRate = (entry: Entry, latestId: string | undefined) =>
-  entry.id === latestId && entry.goals.some((g) => !g.parent_id && !g.result)
+export const listedRate = (entry: Entry, latestId: string | undefined, today: string) =>
+  !weekOver(entry.week_start, today) ||
+  (entry.id === latestId && entry.goals.some((g) => !g.parent_id && !g.result))
     ? null
     : rateOf(entry)
 

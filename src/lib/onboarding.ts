@@ -49,4 +49,9 @@ function addDays(date: string, days: number) {
 }
 
 export const toSunday = (date: string) => addDays(date, -dayOfWeek(date))
+/** Whether a week is over, which is once its Saturday has passed. Until then it has no rate. */
+export const weekOver = (sunday: string, today: string) => toSaturday(sunday) < today
+/** Next week can be planned from Friday, for anyone who'd rather not wait for Sunday. */
+export const canPlanNext = (today: string) => dayOfWeek(today) >= 5
+export const nextSunday = (date: string) => addDays(toSunday(date), 7)
 export const toSaturday = (date: string) => addDays(date, 6 - dayOfWeek(date))

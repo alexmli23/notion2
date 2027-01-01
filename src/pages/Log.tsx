@@ -7,6 +7,7 @@ type Props = {
   entries: Entry[] // newest first, without the week shown above
   chapters: { id: string; name: string }[]
   latestId: string | undefined
+  today: string
 }
 
 type Group = { key: string; name: string; entries: Entry[] }
@@ -23,7 +24,7 @@ function byChapter(entries: Entry[]) {
 }
 
 // Your past weeks. Each opens in a pop-up, which has its own address so Back closes it.
-export default function Log({ entries, chapters, latestId }: Props) {
+export default function Log({ entries, chapters, latestId, today }: Props) {
   const [chapterId, setChapterId] = useState('all')
   const location = useLocation()
   const visible = entries.filter((e) => chapterId === 'all' || e.chapter?.id === chapterId)
@@ -54,7 +55,7 @@ export default function Log({ entries, chapters, latestId }: Props) {
               <h3>{group.name}</h3>
               <ul>
                 {group.entries.map((entry) => {
-                  const rate = listedRate(entry, latestId)
+                  const rate = listedRate(entry, latestId, today)
                   return (
                     <li key={entry.id}>
                       <Link

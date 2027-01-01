@@ -3,9 +3,10 @@ import { Link, Navigate, useNavigate, useOutletContext, useSearchParams } from '
 import { supabase } from '../lib/supabase'
 import { ENTRY_COLUMNS, SECTIONS, listedRate, rateLevel, type Entry } from '../lib/entries'
 import type { LayoutContext } from '../lib/layout'
-import { STEP_PATHS, toSunday, todayIn } from '../lib/onboarding'
+import { STEP_PATHS, toSunday, todayIn, weekOver } from '../lib/onboarding'
 import { formatDate, weeksBetween } from '../lib/weeks'
 import EditChapter from './EditChapter'
+import InfoTip from './InfoTip'
 import StatsChart, { type Point } from './StatsChart'
 import { CheckIcon, CrossIcon, HalfIcon, TrashIcon } from './icons'
 import './Home.css'
@@ -64,6 +65,7 @@ async function loadChapters(): Promise<PageData | string> {
       .select(ENTRY_COLUMNS)
       .eq('user_id', userId)
       .not('posted_at', 'is', null)
+      .lte('week_start', toSunday(todayIn(me.time_zone))) // not next week, if it's planned already
       .order('week_start', { ascending: false }),
     supabase.from('chapter_goals').select(GOAL_COLUMNS).order('created_at'),
   ])
@@ -136,7 +138,9 @@ function ChapterGoals({ chapterId, initial }: { chapterId: string; initial: Chap
         const inSection = goals.filter((g) => g.section === section.id)
         return (
           <div key={section.id} className="goal-group">
-            <h3 className="section-label">{section.name}</h3>
+            <h3 className="section-label">
+              {section.name} <InfoTip about={section.name} text={section.tip} />
+            </h3>
             <ul>
               {inSection.map((goal) => (
                 <li key={goal.id}>
@@ -237,7 +241,7 @@ function ChapterView({ data, chapter, reload }: ViewProps) {
   const weeks = entries.filter((entry) => entry.chapter?.id === chapter.id)
   const points: Point[] = weeks
     .flatMap((entry) => {
-      const rate = listedRate(entry, entries[0]?.id)
+      const rate = listedRate(entry, entries[0]?.id, today)
       return rate === null ? [] : [{ week: entry.week_start, rate, chapter: chapter.name }]
     })
     .reverse()
@@ -347,14 +351,14 @@ function ChapterView({ data, chapter, reload }: ViewProps) {
             {weeks.length === 0 && <p className="muted">No weeks here yet.</p>}
             <ul className="chapter-weeks">
               {weeks.map((entry) => {
-                const rate = listedRate(entry, entries[0]?.id)
+                const rate = listedRate(entry, entries[0]?.id, today)
                 return (
                   <li key={entry.id}>
                     <Link to={`/entry/${entry.id}`}>
                       <b>{formatDate(entry.week_start)}</b>
                       <span>{entry.title}</span>
                       {rate === null
-                        ? <span className="rate badge quiet" title="Not reviewed yet">–</span>
+                        ? <span className="rate badge quiet" title={weekOver(entry.week_start, today) ? 'Not reviewed yet' : 'Week not finished yet'}>–</span>
                         : <span className={`rate ${rateLevel(rate)}`}>{rate}%</span>}
                     </Link>
                   </li>

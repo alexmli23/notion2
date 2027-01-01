@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router'
 import { supabase } from '../lib/supabase'
 import { ENTRY_COLUMNS, rateLevel, rateOf, type Entry, type Target } from '../lib/entries'
+import { todayIn, weekOver } from '../lib/onboarding'
 import { weekRange, weeksBetween } from '../lib/weeks'
 import { savesSettled } from '../lib/saves'
 import { useEntryDraft } from '../lib/useEntryDraft'
@@ -26,6 +27,7 @@ type PageData = {
   next: Neighbor | null
   kudos: Reaction[]
   comments: Comment[]
+  over: boolean // the week has ended, so it gets a rate
 }
 
 const COMMENT_COLUMNS = 'id, target, goal_id, text, reply_to, user:profiles(username)'
@@ -53,7 +55,7 @@ async function loadEntry(id: string): Promise<PageData | 'signedOut' | 'missing'
       .eq('user_id', userId)
       .not('posted_at', 'is', null)
 
-  const [reflection, previous, next, kudos, comments] = await Promise.all([
+  const [reflection, previous, next, kudos, comments, me] = await Promise.all([
     supabase.from('entry_reflections').select('text').eq('entry_id', id).maybeSingle(),
     posted()
       .lt('week_start', entry.week_start)
@@ -71,13 +73,15 @@ async function loadEntry(id: string): Promise<PageData | 'signedOut' | 'missing'
       .select(COMMENT_COLUMNS)
       .eq('entry_id', id)
       .order('created_at'),
+    supabase.from('profiles').select('time_zone').eq('id', userId).single(),
   ])
   const failed =
-    reflection.error || previous.error || next.error || kudos.error || comments.error
+    reflection.error || previous.error || next.error || kudos.error || comments.error || me.error
   if (failed) throw failed
 
   return {
     entry,
+    over: weekOver(entry.week_start, todayIn(me.data.time_zone)),
     reflection: reflection.data?.text ?? '',
     previous: previous.data,
     next: next.data,
@@ -239,7 +243,7 @@ function EntryForm({ data }: { data: PageData }) {
   const { entry, previous, next, kudos, comments } = data
   const week = useEntryDraft(entry, data.reflection)
   const { draft, shown, status, error, edit } = week
-  const rate = rateOf(shown)
+  const rate = data.over ? rateOf(shown) : null
 
   return (
     <main className="home entry-page">
@@ -284,7 +288,7 @@ function EntryForm({ data }: { data: PageData }) {
             <h2>This week's goals</h2>
           </div>
           <EntryEditor week={week} className="entry-goals" notes />
-          <RateFooter results={draft.goals.filter((g) => g.text.trim()).map((g) => g.completed)} />
+          <RateFooter over={data.over} results={draft.goals.filter((g) => g.text.trim()).map((g) => g.completed)} />
         </section>
 
         <div className="entry-side">
@@ -295,7 +299,7 @@ function EntryForm({ data }: { data: PageData }) {
               className="reflection"
               rows={6}
               maxLength={5000}
-              placeholder="How did the week go?"
+              placeholder={data.over ? 'How did the week go?' : undefined}
               value={draft.reflection}
               onChange={(e) => edit({ reflection: e.target.value })}
             />

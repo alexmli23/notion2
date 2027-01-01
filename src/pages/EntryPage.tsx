@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router'
 import { supabase } from '../lib/supabase'
-import { ENTRY_COLUMNS, rateLevel, rateOf, type Entry, type Target } from '../lib/entries'
+import { ENTRY_COLUMNS, rateLevel, rateOf, type Entry, type Person, type Target } from '../lib/entries'
 import { todayIn, weekOver } from '../lib/onboarding'
 import { weekRange, weeksBetween } from '../lib/weeks'
 import { savesSettled } from '../lib/saves'
 import { useEntryDraft } from '../lib/useEntryDraft'
+import Avatar from './Avatar'
 import CopyWeek from './CopyWeek'
 import EntryEditor from './EntryEditor'
 import RateFooter from './RateFooter'
@@ -17,7 +18,7 @@ type Reaction = {
   id: string
   target: Target
   goal_id: string | null
-  user: { username: string }
+  user: Person
 }
 type Comment = Reaction & { text: string; reply_to: string | null }
 type PageData = {
@@ -30,7 +31,7 @@ type PageData = {
   over: boolean // the week has ended, so it gets a rate
 }
 
-const COMMENT_COLUMNS = 'id, target, goal_id, text, reply_to, user:profiles(username)'
+const COMMENT_COLUMNS = 'id, target, goal_id, text, reply_to, user:profiles(username, avatar_url)'
 
 async function loadEntry(id: string): Promise<PageData | 'signedOut' | 'missing'> {
   const { data: auth } = await supabase.auth.getSession()
@@ -65,7 +66,7 @@ async function loadEntry(id: string): Promise<PageData | 'signedOut' | 'missing'
     posted().gt('week_start', entry.week_start).order('week_start').limit(1).maybeSingle(),
     supabase
       .from('kudos')
-      .select('id, target, goal_id, user:profiles(username)')
+      .select('id, target, goal_id, user:profiles(username, avatar_url)')
       .eq('entry_id', id)
       .order('created_at'),
     supabase
@@ -191,7 +192,10 @@ function FromFriends({
       {comments.filter((c) => !c.reply_to).map((comment) => (
         <div key={comment.id} className="friend-comment">
           <p>On {about(comment)}</p>
-          <p><strong>{comment.user.username}</strong> {comment.text}</p>
+          <div className="comment-by">
+            <Avatar person={comment.user} />
+            <p><strong>{comment.user.username}</strong> {comment.text}</p>
+          </div>
           <div className="comment-actions">
             <button
               type="button"
@@ -254,6 +258,7 @@ function EntryForm({ data }: { data: PageData }) {
               <input
                 className="quiet-input"
                 aria-label="Week name"
+                spellCheck={false}
                 maxLength={80}
                 value={draft.title}
                 onChange={(e) => edit({ title: e.target.value })}

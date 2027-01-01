@@ -8,6 +8,8 @@ type Props = {
   chapters: { id: string; name: string }[]
   latestId: string | undefined
   today: string
+  next: Entry | undefined // next week, if it's been planned early
+  canPlanNext: boolean
 }
 
 type Group = { key: string; name: string; entries: Entry[] }
@@ -24,7 +26,7 @@ function byChapter(entries: Entry[]) {
 }
 
 // Your past weeks. Each opens in a pop-up, which has its own address so Back closes it.
-export default function Log({ entries, chapters, latestId, today }: Props) {
+export default function Log({ entries, chapters, latestId, today, next, canPlanNext }: Props) {
   const [chapterId, setChapterId] = useState('all')
   const location = useLocation()
   const visible = entries.filter((e) => chapterId === 'all' || e.chapter?.id === chapterId)
@@ -33,9 +35,15 @@ export default function Log({ entries, chapters, latestId, today }: Props) {
     <section>
       <div className="front-head">
         <h2>Log</h2>
+        {/* Quiet on purpose: it's there for people who look, not a nudge to plan early */}
+        {next ? (
+          <Link className="next-week" to={`/entry/${next.id}`}>Next week is planned</Link>
+        ) : canPlanNext && (
+          <Link className="next-week" to="/week/new?next=1">Plan next week</Link>
+        )}
         {chapters.length > 0 && (
           <label className="log-filter">
-            Chapter
+            <span>Chapter</span>
             <select value={chapterId} onChange={(e) => setChapterId(e.target.value)}>
               <option value="all">All</option>
               {chapters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

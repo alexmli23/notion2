@@ -84,8 +84,9 @@
   border-radius: 50%;
   color: #fff;
   font-weight: 600;
-  object-fit: cover;
 }
+
+.photo { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 
 
 .home a.outline { text-decoration: none; }
@@ -188,7 +189,7 @@
 .week-dates { display: flex; flex-wrap: wrap; align-items: center; min-height: 36px; margin-top: 4px; }
 .week-dates p { margin-right: 10px; }
 .week-dates .copy-week { display: contents; }
-.home .next-week { margin-left: 8px; padding: 6px 0; color: var(--ink-muted); font-size: 14px; text-decoration: none; }
+.home .next-week { margin: 0 4px 0 auto; padding: 6px 0; color: var(--ink-muted); font-size: 14px; text-decoration: none; }
 .home .next-week:hover { color: var(--ink); text-decoration: underline; }
 .week-dates .copy-fallback { order: 1; }
 .home .icon-button { display: grid; flex: none; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--accent-text); }
@@ -221,7 +222,10 @@
 .front .mark-pair { gap: 0; margin-left: -8px; margin-right: 6px; }
 .front .goal-edit > .grow { margin-left: 0; }
 .home.front .goal-edit > .grow::after, .home.front .goal-edit > .grow > textarea { padding: 5px 0; border-inline-color: transparent; }
-.home.front .goal-edit > .grow > textarea:focus { border-color: transparent; background: none; outline: 0; box-shadow: 0 1px 0 var(--accent); }
+/* A straight line under the text shows where you're typing */
+.home.front :is(.goal-edit, .step-edit) > .grow > textarea:focus { border-color: transparent; border-radius: 0; background: none; outline: 0; box-shadow: 0 1px 0 var(--accent-text); }
+.home.front .step-edit > .grow { margin-left: -1px; }
+.home.front .step-edit > .grow::after, .home.front .step-edit > .grow > textarea { padding-inline: 0; }
 .home.front .goal-edit > .grow > textarea:hover:not(:focus) { border-color: transparent; }
 .front .steps { margin: 0 0 6px 34px !important; }
 .home.front .confirm-delete { margin: 0 0 6px 66px; }
@@ -251,8 +255,10 @@
 .home.front .front-lower > section + section h2 { font-size: 20px; }
 .front-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; min-height: 44px; margin-bottom: 8px; }
 
-.log-filter { display: flex; align-items: center; gap: 6px; color: var(--ink-muted); }
-.log-filter select { max-width: 180px; padding: 6px 4px; border: 0; border-radius: 6px; background: var(--page); color: var(--ink); font-weight: 600; }
+.log-filter { position: relative; display: flex; align-items: center; gap: 8px; color: var(--ink-muted); }
+.log-filter select { max-width: 180px; height: 34px; padding: 0 30px 0 12px; overflow: hidden; border: 1px solid var(--line-soft); border-radius: 8px; appearance: none; background: var(--page); color: var(--ink); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.log-filter select:hover { border-color: var(--ink-muted); }
+.log-filter::after { content: ''; position: absolute; top: calc(50% - 5px); right: 13px; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; pointer-events: none; }
 
 .log { max-height: 300px; overflow-y: auto; border: 1px solid var(--line-soft); border-radius: 10px; }
 .home.front .log h3 { position: sticky; z-index: 1; top: 0; padding: 6px 14px; border-bottom: 1px solid var(--line-soft); background: var(--page); color: var(--accent-text); font-size: 15px; font-weight: 600; letter-spacing: 0; }
@@ -317,6 +323,8 @@
   .front-lower > section + section { padding: 32px 0 0; border-width: 1px 0 0; border-top: 1px solid var(--line); }
 }
 @media (max-width: 560px) {
+  .log-filter span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* no room, but still read out */
+  .log-filter select { max-width: 130px; }
   .friend-circles { display: flex; justify-content: flex-start; gap: 16px; overflow: auto hidden; }
   .past-week.entry-dialog { width: 100vw; max-width: none; height: 100dvh; max-height: none; border-radius: 0; }
   .past-bar { padding: 8px 8px 8px 20px; }

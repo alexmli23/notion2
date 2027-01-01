@@ -1,50 +1,48 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../lib/supabase'
+import { reactionsOn } from '../lib/reactions'
 
-type Props = { goalId: string; onKeep: () => void; onDelete: () => void }
-
-/** "2 comments and 1 kudos", leaving out what there's none of. */
-function describe(comments: number, kudos: number) {
-  return [
-    comments > 0 && `${comments} ${comments === 1 ? 'comment' : 'comments'}`,
-    kudos > 0 && `${kudos} kudos`,
-  ].filter(Boolean).join(' and ')
+type Props = {
+  goalId: string
+  hasNote: boolean
+  nesting?: boolean // it's becoming a sub-goal, rather than going away
+  onKeep: () => void
+  onDelete: () => void
 }
 
-async function lookUp(goalId: string) {
-  const count = (table: 'comments' | 'kudos') =>
-    supabase.from(table).select('id', { count: 'exact', head: true }).eq('goal_id', goalId)
-  const [comments, kudos] = await Promise.all([count('comments'), count('kudos')])
-  const failed = comments.error || kudos.error
-  if (failed) throw failed
-  const lost = describe(comments.count ?? 0, kudos.count ?? 0)
-  return lost && `Its ${lost} will be deleted too.`
-}
+const list = new Intl.ListFormat('en-GB', { type: 'conjunction' })
 
-// Asks before deleting one of a week's goals, and says what friends left on it
-export default function ConfirmGoalDelete({ goalId, onKeep, onDelete }: Props) {
-  const [warning, setWarning] = useState('')
+// Asks before deleting one of a week's goals, and says what goes with it
+export default function ConfirmGoalDelete({ goalId, hasNote, nesting, onKeep, onDelete }: Props) {
+  const [reactions, setReactions] = useState<string[]>([])
 
   useEffect(() => {
     let stale = false
-    lookUp(goalId)
+    reactionsOn(goalId)
       .catch((err) => {
         console.error(err)
-        return 'Any comments and kudos on it will be deleted too.'
+        return ['any comments and kudos on it']
       })
-      .then((text) => {
-        if (!stale) setWarning(text)
+      .then((found) => {
+        if (!stale) setReactions(found)
       })
     return () => {
       stale = true
     }
   }, [goalId])
 
+  const lost = hasNote ? [...reactions, 'your note'] : reactions
   return (
     <p className="confirm-delete">
-      <span role="status">Delete this goal?{warning && ` ${warning}`}</span>
-      <button type="button" className="link-button" onClick={onKeep}>Keep</button>
-      <button type="button" className="link-button danger" onClick={onDelete}>Delete</button>
+      <span role="status">
+        {nesting ? 'Make this a sub-goal?' : 'Delete this goal?'}
+        {lost.length > 0 && ` This also deletes ${list.format(lost)}.`}
+      </span>
+      <button type="button" className="link-button" onClick={onKeep}>
+        {nesting ? 'Cancel' : 'Keep'}
+      </button>
+      <button type="button" className="link-button danger" onClick={onDelete}>
+        {nesting ? 'Make sub-goal' : 'Delete'}
+      </button>
     </p>
   )
 }

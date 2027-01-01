@@ -53,6 +53,7 @@ export default function ChapterForm({
       <label>
         Chapter name
         <input
+          spellCheck={false}
           placeholder="e.g. Spring semester"
           maxLength={80}
           value={name}

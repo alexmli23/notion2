@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Entry } from '../lib/entries'
+import { Photo } from './Avatar'
 import { loadViewed, saveViewed } from '../lib/viewed'
 
 type Props = {
@@ -41,7 +42,9 @@ export default function FriendCircles({ entries, userId, onOpen }: Props) {
               aria-label={`${username}: ${entry.title}, ${seen ? 'viewed' : 'new'}`}
               onClick={() => open(entry)}
             >
-              <span className="friend-ring">{username[0].toUpperCase()}</span>
+              <span className="friend-ring">
+                <Photo person={entry.author}>{username[0].toUpperCase()}</Photo>
+              </span>
               <span className="friend-label">{username}</span>
             </button>
           </li>

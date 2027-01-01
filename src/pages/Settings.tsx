@@ -1,15 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, useOutletContext } from 'react-router'
 import { supabase } from '../lib/supabase'
 import type { LayoutContext } from '../lib/layout'
 import { STEP_PATHS } from '../lib/onboarding'
+import { PhotoProblem, uploadPhoto } from '../lib/photo'
 import { USERNAME_PATTERN, useAvailability } from '../lib/username'
+import Avatar from './Avatar'
 import './Home.css'
 import './Entry.css'
 
 const MIN_PASSWORD = 8
 
-type Account = { id: string; email: string; username: string }
+type Account = { id: string; email: string; username: string; avatar_url: string | null }
 type Note = { kind: '' | 'good' | 'bad'; text: string }
 type SectionProps = { account: Account; onChange: (change: Partial<Account>) => void }
 
@@ -23,7 +25,7 @@ async function loadAccount(): Promise<Account | string> {
   const { user } = auth.session
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, username, onboarding_step')
+    .select('id, username, avatar_url, onboarding_step')
     .eq('id', user.id)
     .maybeSingle()
   if (error) throw error
@@ -33,11 +35,75 @@ async function loadAccount(): Promise<Account | string> {
     id: data.id,
     email: user.email ?? '',
     username: data.username,
+    avatar_url: data.avatar_url,
   }
 }
 
 function NoteLine({ note }: { note: Note }) {
   return <p className={`settings-note ${note.kind}`} role="status">{note.text}</p>
+}
+
+function PhotoSection({ account, onChange }: SectionProps) {
+  const picker = useRef<HTMLInputElement>(null)
+  const [note, setNote] = useState(NO_NOTE)
+  const [saving, setSaving] = useState(false)
+
+  // Without a file, it takes the picture off your profile
+  async function save(file?: File) {
+    setSaving(true)
+    setNote(NO_NOTE)
+    try {
+      const avatar_url = file ? await uploadPhoto(account.id, file) : null
+      const { error } = await supabase.from('profiles').update({ avatar_url }).eq('id', account.id)
+      if (error) throw error
+      onChange({ avatar_url })
+      setNote(good(file ? 'Picture saved.' : 'Picture removed.'))
+    } catch (err) {
+      if (!(err instanceof PhotoProblem)) console.error(err)
+      setNote(
+        bad(err instanceof PhotoProblem ? err.message : "We couldn't save that. Try again."),
+      )
+    }
+    setSaving(false)
+  }
+
+  return (
+    <section className="card">
+      <h2>Profile picture</h2>
+      <div className="settings-photo">
+        <Avatar person={account} />
+        <div>
+          <div className="settings-photo-buttons">
+            <button
+              type="button"
+              className="outline"
+              disabled={saving}
+              onClick={() => picker.current?.click()}
+            >
+              {saving ? 'Saving…' : account.avatar_url ? 'Replace' : 'Upload a picture'}
+            </button>
+            {account.avatar_url && (
+              <button type="button" className="link-button" disabled={saving} onClick={() => save()}>
+                Remove
+              </button>
+            )}
+          </div>
+          <NoteLine note={note.text ? note : { kind: '', text: 'Your friends can see it.' }} />
+        </div>
+        <input
+          ref={picker}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            e.target.value = '' // so the same file can be chosen again
+            if (file) save(file)
+          }}
+        />
+      </div>
+    </section>
+  )
 }
 
 function UsernameSection({ account, onChange }: SectionProps) {
@@ -243,6 +309,7 @@ export default function Settings() {
       )}
       {account && (
         <>
+          <PhotoSection account={account} onChange={change} />
           <UsernameSection account={account} onChange={change} />
           <PasswordSection account={account} />
         </>

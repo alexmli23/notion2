@@ -85,6 +85,7 @@ export default function FirstChapter() {
           <label htmlFor="chapter-name">Chapter name</label>
           <input
             id="chapter-name"
+            spellCheck={false}
             placeholder="e.g. Spring semester"
             maxLength={80}
             value={name}

@@ -11,13 +11,11 @@ import { OpenIcon } from './icons'
 type Props = {
   entry: Entry
   reflection: string
-  next: Entry | undefined // next week, if it's been planned early
-  canPlanNext: boolean
   onSaved: (entry: Entry) => void
 }
 
 // This week's goals on the home page, edited right where they are
-export default function ThisWeek({ entry, reflection, next, canPlanNext, onSaved }: Props) {
+export default function ThisWeek({ entry, reflection, onSaved }: Props) {
   const week = useEntryDraft(entry, reflection, onSaved)
 
   return (
@@ -28,6 +26,7 @@ export default function ThisWeek({ entry, reflection, next, canPlanNext, onSaved
             <GrowText
               oneLine
               aria-label="Week name"
+              spellCheck={false}
               maxLength={80}
               value={week.draft.title}
               onChange={(title) => week.edit({ title })}
@@ -46,12 +45,6 @@ export default function ThisWeek({ entry, reflection, next, canPlanNext, onSaved
             >
               <OpenIcon />
             </Link>
-            {/* Quiet on purpose: it's there for people who look, not a nudge to plan early */}
-            {next ? (
-              <Link className="next-week" to={`/entry/${next.id}`}>Next week is planned</Link>
-            ) : canPlanNext && (
-              <Link className="next-week" to="/week/new?next=1">Plan next week</Link>
-            )}
           </div>
         </div>
       </div>

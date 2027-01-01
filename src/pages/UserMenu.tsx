@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import type { Person } from '../lib/entries'
 import { THEMES, savedTheme, setTheme, type Theme } from '../lib/theme'
 import { useDismiss } from '../lib/useDismiss'
+import { Photo } from './Avatar'
 import { MoonIcon, ScreenIcon, SunIcon } from './icons'
 
 const THEME_ICONS = { light: SunIcon, dark: MoonIcon, system: ScreenIcon }
@@ -27,7 +28,13 @@ export default function UserMenu({ profile, hasChapter, onLogOut }: Props) {
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <span aria-hidden="true">{profile.username[0].toUpperCase()}</span>
+        <span aria-hidden="true">
+          <span className="me">
+            <Photo person={profile}>
+              <span className="me-initial">{profile.username[0].toUpperCase()}</span>
+            </Photo>
+          </span>
+        </span>
       </button>
       {open && (
         <div className="menu">

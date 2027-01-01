@@ -14,7 +14,7 @@
 /* Menu */
 .user-menu { position: relative; }
 .notifications { margin: 0 -10px 0 auto; }
-.user-menu:last-child { margin-right: -10px; }
+.user-menu:last-child { margin-right: -6px; } /* lines the circle up with the page */
 .user-menu button { font: inherit; cursor: pointer; }
 .menu-button { display: block; padding: 0; border: 0; border-radius: 50%; background: none; }
 
@@ -30,6 +30,12 @@
 }
 
 .menu-button:hover > :first-child { background: var(--hover); }
+.menu-button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+
+/* You, in the corner */
+.me { display: block; width: 32px; height: 32px; }
+.me-initial { display: grid; box-sizing: border-box; place-items: center; width: 100%; height: 100%; border: 1px solid var(--line); border-radius: 50%; font-size: 15px; line-height: 1; }
+.menu-button:hover .me-initial { border-color: var(--ink-muted); }
 
 .menu {
   position: absolute;
@@ -95,6 +101,7 @@
   .site-home { padding-inline: 0 4px; }
   .site-date { font-size: 13px; }
   .menu-button > * { width: 38px; height: 38px; font-size: 16px; }
+  .user-menu:last-child { margin-right: -3px; }
   .notifications .menu { right: -44px; }
 }
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { SECTIONS, goalsIn, stepsOf, type Entry, type Goal } from './entries'
+import { pressRowKey, type Focus, type RowKey } from './outline'
 import { trackSave } from './saves'
 import { supabase } from './supabase'
 
@@ -24,6 +25,20 @@ type Draft = {
 export type EntryDraft = ReturnType<typeof useEntryDraft>
 
 const SAVE_DELAY = 800
+
+const newStep = (from?: GoalDraft): StepDraft => ({
+  id: crypto.randomUUID(),
+  text: from?.text ?? '',
+  completed: from?.completed === true,
+})
+const newGoal = (section: string, from?: StepDraft): GoalDraft => ({
+  id: crypto.randomUUID(),
+  section,
+  text: from?.text ?? '',
+  completed: from?.completed ? true : null,
+  note: '',
+  steps: [],
+})
 
 const startingDraft = (entry: Entry, reflection: string): Draft => ({
   title: entry.title,
@@ -76,14 +91,14 @@ export function useEntryDraft(
   onSaved?: (entry: Entry) => void,
 ) {
   const [draft, setDraft] = useState(() => startingDraft(entry, reflection))
-  const [added, setAdded] = useState('') // the row to put the cursor in
+  const [focus, setFocus] = useState<Focus>({ id: '' }) // the row to put the cursor in
   const [error, setError] = useState('')
   const [status, setStatus] = useState<'saved' | 'waiting' | 'saving'>('saved')
 
   const latest = useRef(draft)
   const saved = useRef(draft) // the last draft the database accepted
   const running = useRef<Promise<boolean> | null>(null)
-  const stored = useRef(new Set(entry.goals.map((g) => g.id))) // goals and steps the database has
+  const stored = useRef(new Map(entry.goals.map((g) => [g.id, g.text]))) // what the database has
   const whenSaved = useRef(onSaved)
   useEffect(() => {
     whenSaved.current = onSaved
@@ -98,7 +113,7 @@ export function useEntryDraft(
     const fresh = startingDraft(entry, reflection)
     latest.current = fresh
     saved.current = fresh
-    stored.current = new Set(entry.goals.map((g) => g.id))
+    stored.current = new Map(entry.goals.map((g) => [g.id, g.text]))
     setDraft(fresh)
   }, [entry, reflection])
 
@@ -115,14 +130,14 @@ export function useEntryDraft(
     editGoal(goal.id, { steps: goal.steps.map((s) => (s.id === id ? { ...s, ...changes } : s)) })
 
   const addStep = (goal: GoalDraft) => {
-    const step = { id: crypto.randomUUID(), text: '', completed: false }
-    setAdded(step.id)
+    const step = newStep()
+    setFocus({ id: step.id })
     editGoal(goal.id, { steps: [...goal.steps, step] })
   }
 
   const addGoal = (section: string) => {
-    const goal = { id: crypto.randomUUID(), section, text: '', completed: null, note: '', steps: [] }
-    setAdded(goal.id)
+    const goal = newGoal(section)
+    setFocus({ id: goal.id })
     edit({ goals: [...latest.current.goals, goal] })
   }
 
@@ -132,13 +147,44 @@ export function useEntryDraft(
       removed: [...latest.current.removed, id],
     })
 
+  /** Changes the goals the way a key does in an outline. Returns a goal to unfold, if any. */
+  const pressKey = (
+    goal: GoalDraft,
+    stepId: string | undefined,
+    key: RowKey,
+    isFolded: (goalId: string) => boolean,
+  ) => {
+    const { goals, removed } = latest.current
+    const change = pressRowKey(
+      goals.filter((g) => g.section === goal.section),
+      goal.id,
+      stepId,
+      key,
+      { goal: (from?: StepDraft) => newGoal(goal.section, from), step: newStep },
+      isFolded,
+    )
+    if (!change) return
+    const box = document.activeElement
+    const caret =
+      change.moved && box instanceof HTMLTextAreaElement ? box.selectionStart : undefined
+    setFocus({ id: change.focus, caret })
+    edit({
+      goals: SECTIONS.flatMap(({ id }) =>
+        id === goal.section ? change.goals : goals.filter((g) => g.section === id),
+      ),
+      removed: change.removed ? [...removed, change.removed] : removed,
+    })
+    return change.unfold
+  }
+
   const saveOnce = useCallback(async (sent: Draft): Promise<string> => {
-    // Rows that are new and still empty wait until something is typed
-    const filled = (row: { id: string; text: string }) =>
-      stored.current.has(row.id) || Boolean(row.text.trim())
-    const goals = sent.goals
-      .filter(filled)
-      .map((goal) => ({ ...goal, steps: goal.steps.filter(filled) }))
+    // Empty rows wait until something is typed. Ones you've cleared keep their last text until then.
+    const fill = <T extends { id: string; text: string }>(rows: T[]) =>
+      rows
+        .map((row) => (row.text.trim() ? row : { ...row, text: stored.current.get(row.id) ?? '' }))
+        .filter((row) => row.text)
+    // In the order they're on screen, which is how the database keeps them
+    const goals = fill(sent.goals).map((goal) => ({ ...goal, steps: fill(goal.steps) }))
     const { error: failed } = await supabase.rpc('save_entry', {
       target_entry: entry.id,
       new_title: sent.title,
@@ -152,8 +198,8 @@ export function useEntryDraft(
     })
     if (failed) return failed.message
     for (const goal of goals) {
-      stored.current.add(goal.id)
-      for (const step of goal.steps) stored.current.add(step.id)
+      stored.current.set(goal.id, goal.text)
+      for (const step of goal.steps) stored.current.set(step.id, step.text)
     }
 
     if (sent.answer !== saved.current.answer) {
@@ -189,12 +235,10 @@ export function useEntryDraft(
         const blank =
           !sent.title.trim() ||
           sent.goals.some(
-            (g) =>
-              (!g.text.trim() && (stored.current.has(g.id) || g.steps.some((s) => s.text.trim()))) ||
-              g.steps.some((s) => stored.current.has(s.id) && !s.text.trim()),
+            (g) => !g.text.trim() && !stored.current.has(g.id) && g.steps.some((s) => s.text.trim()),
           )
         if (blank) {
-          setError('Not saved yet: the week name, goals and sub-goals need some text.')
+          setError('Not saved yet: the week name needs some text, and so does any goal with sub-goals.')
           return false
         }
         setStatus('saving')
@@ -259,7 +303,10 @@ export function useEntryDraft(
   return {
     draft,
     shown: withDraft(entry, draft),
-    added,
+    focus,
+    setFocus,
+    isStored: (goalId: string) => stored.current.has(goalId),
+    pressKey,
     error,
     status,
     edit,

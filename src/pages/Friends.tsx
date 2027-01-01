@@ -25,8 +25,8 @@ async function loadFriends(): Promise<PageData | string> {
     supabase.from('profiles').select('username, onboarding_step').eq('id', userId).maybeSingle(),
     supabase.from('friendships').select(
       `requester_id, addressee_id, status,
-       requester:profiles!friendships_requester_id_fkey(username),
-       addressee:profiles!friendships_addressee_id_fkey(username)`,
+       requester:profiles!friendships_requester_id_fkey(username, avatar_url),
+       addressee:profiles!friendships_addressee_id_fkey(username, avatar_url)`,
     ),
   ])
   if (me.error || friendships.error) throw me.error ?? friendships.error

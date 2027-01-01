@@ -20,7 +20,7 @@ async function loadAccount(): Promise<Account | null> {
   const id = auth.session.user.id
   const { data: profile } = await supabase
     .from('profiles')
-    .select('username, time_zone, created_at')
+    .select('username, avatar_url, time_zone, created_at')
     .eq('id', id)
     .maybeSingle()
   if (!profile) return null

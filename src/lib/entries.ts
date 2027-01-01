@@ -22,7 +22,7 @@ export const SECTIONS = [
   },
 ] as const
 
-export type Person = { username: string }
+export type Person = { username: string; avatar_url: string | null }
 
 export type Goal = {
   id: string
@@ -54,7 +54,7 @@ export const ENTRY_COLUMNS = `
   id, title, week_start, posted_at, prompt_answer,
   prompt:prompts(question),
   chapter:chapters(id, name, start_date),
-  author:profiles!entries_user_id_fkey(username),
+  author:profiles!entries_user_id_fkey(username, avatar_url),
   goals(
     id, parent_id, section, text, position,
     result:goal_results(completed),

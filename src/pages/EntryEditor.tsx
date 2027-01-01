@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { SECTIONS } from '../lib/entries'
 import { useFoldedSteps } from '../lib/foldedSteps'
 import { markClass } from '../lib/results'
+import { onRowKeyDown, type RowKey } from '../lib/outline'
+import { reactionsOn } from '../lib/reactions'
 import type { EntryDraft, GoalDraft } from '../lib/useEntryDraft'
 import ConfirmGoalDelete from './ConfirmGoalDelete'
 import GrowText from './GrowText'
@@ -19,11 +21,38 @@ type Props = {
 
 // A week's goals, always ready to edit. Used on the home page and on the entry's own page.
 export default function EntryEditor({ week, className, notes = false, compact = false }: Props) {
-  const { draft, added, editGoal, editStep, addStep, addGoal, removeGoal } = week
+  const { draft, focus, setFocus, editGoal, editStep, addStep, addGoal, removeGoal } = week
   const [removing, setRemoving] = useState('') // the goal being confirmed
+  const [nesting, setNesting] = useState(false) // it's about to be a sub-goal, not gone
+  const looking = useRef(false) // for what friends left on a goal
   const [noting, setNoting] = useState('') // keeps a note open while you clear it
 
   const { isFolded: stepsFolded, fold } = useFoldedSteps()
+
+  function change(goal: GoalDraft, stepId: string | undefined, key: RowKey) {
+    setRemoving('')
+    const unfold = week.pressKey(goal, stepId, key, stepsFolded)
+    if (unfold && stepsFolded(unfold)) fold(unfold, false)
+  }
+
+  // Moving or removing a goal deletes the old one, so this asks first if anything would go with it
+  async function press(goal: GoalDraft, stepId: string | undefined, key: RowKey) {
+    const inSection = draft.goals.filter((g) => g.section === goal.section)
+    const replaces =
+      stepId === undefined &&
+      goal.steps.length === 0 &&
+      (key === 'remove' || (key === 'indent' && inSection[0]?.id !== goal.id))
+    if (!replaces || !week.isStored(goal.id)) return change(goal, stepId, key)
+    if (looking.current) return
+    looking.current = true
+    const safe =
+      !goal.note.trim() &&
+      (await reactionsOn(goal.id).then((found) => found.length === 0, () => false))
+    looking.current = false
+    if (safe) return change(goal, stepId, key)
+    setNesting(key === 'indent')
+    setRemoving(goal.id)
+  }
 
   function goalRow(goal: GoalDraft, example: string) {
     const about = goal.text || 'new goal'
@@ -54,8 +83,11 @@ export default function EntryEditor({ week, className, notes = false, compact = 
           <GrowText
             oneLine
             aria-label="Goal"
+            data-row
             maxLength={200}
-            autoFocus={goal.id === added}
+            focus={goal.id === focus.id ? focus : undefined}
+            onEnter={() => press(goal, undefined, 'enter')}
+            onKeyDown={(e) => onRowKeyDown(e, false, (key) => press(goal, undefined, key))}
             placeholder={example}
             value={goal.text}
             onChange={(text) => editGoal(goal.id, { text })}
@@ -78,7 +110,11 @@ export default function EntryEditor({ week, className, notes = false, compact = 
                 title="Delete goal"
                 aria-label={`Delete goal: ${about}`}
                 // Nothing to lose if it's still empty
-                onClick={() => (goal.text.trim() ? setRemoving(goal.id) : removeGoal(goal.id))}
+                onClick={() => {
+                  if (!goal.text.trim() && !week.isStored(goal.id)) return removeGoal(goal.id)
+                  setNesting(false)
+                  setRemoving(goal.id)
+                }}
               >
                 <TrashIcon />
               </button>
@@ -88,8 +124,13 @@ export default function EntryEditor({ week, className, notes = false, compact = 
         {removing === goal.id && (
           <ConfirmGoalDelete
             goalId={goal.id}
-            onKeep={() => setRemoving('')}
-            onDelete={() => removeGoal(goal.id)}
+            hasNote={Boolean(goal.note.trim())}
+            nesting={nesting}
+            onKeep={() => {
+              setRemoving('')
+              setFocus({ id: goal.id })
+            }}
+            onDelete={() => (nesting ? change(goal, undefined, 'indent') : removeGoal(goal.id))}
           />
         )}
 
@@ -105,12 +146,14 @@ export default function EntryEditor({ week, className, notes = false, compact = 
               <GrowText
                 oneLine
                 aria-label="Sub-goal"
-                autoFocus={step.id === added}
+                data-row
+                focus={step.id === focus.id ? focus : undefined}
                 maxLength={200}
                 placeholder="Sub-goal"
                 value={step.text}
                 onChange={(text) => editStep(goal, step.id, { text })}
-                onEnter={() => step.text.trim() && addStep(goal)}
+                onEnter={() => press(goal, step.id, 'enter')}
+                onKeyDown={(e) => onRowKeyDown(e, true, (key) => press(goal, step.id, key))}
               />
               <button
                 type="button"

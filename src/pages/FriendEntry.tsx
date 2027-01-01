@@ -156,8 +156,9 @@ export default function FriendEntry({ entry, onClose }: { entry: Entry; onClose:
                 </button>
               </div>
               {comments.filter((c) => c.reply_to === comment.id).map((reply) => (
-                <div key={reply.id} className="comment-reply">
-                  <strong>{friend}</strong> {reply.text}
+                <div key={reply.id} className="comment-reply comment-by">
+                  <Avatar person={entry.author} />
+                  <p><strong>{friend}</strong> {reply.text}</p>
                 </div>
               ))}
             </div>
@@ -188,7 +189,7 @@ export default function FriendEntry({ entry, onClose }: { entry: Entry; onClose:
       <div className="friend-head">
         <Avatar person={entry.author} />
         <div className="friend-title">
-          <h2 id="friend-entry-title">“{entry.title}”</h2>
+          <h2 id="friend-entry-title">{entry.title}</h2>
           <p className="muted">
             {friend} · week of {formatDate(entry.week_start)}
           </p>

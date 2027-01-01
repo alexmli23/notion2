@@ -5,7 +5,6 @@ import {
   ENTRY_COLUMNS,
   type Entry,
   type Goal,
-  type Person,
 } from '../lib/entries'
 import { STEP_PATHS, canPlanNext, toSunday, todayIn } from '../lib/onboarding'
 import { saveResult } from '../lib/results'
@@ -24,7 +23,8 @@ import { CrossIcon } from './icons'
 import './Home.css'
 import './Entry.css'
 
-type Profile = Person & {
+type Profile = {
+  username: string
   id: string
   time_zone: string
 }
@@ -257,8 +257,6 @@ export default function Home() {
           key={latest.id}
           entry={latest}
           reflection={reflection}
-          next={next}
-          canPlanNext={canPlanNext(today)}
           onSaved={(saved) =>
             setData((d) =>
               d && { ...d, entries: d.entries.map((e) => (e.id === saved.id ? saved : e)) },
@@ -275,6 +273,8 @@ export default function Home() {
           chapters={chapters}
           latestId={latest?.id}
           today={today}
+          next={posted ? next : undefined}
+          canPlanNext={posted && canPlanNext(today)}
         />
 
         <section>

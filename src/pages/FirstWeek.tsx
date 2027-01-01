@@ -90,6 +90,7 @@ export default function FirstWeek() {
           <label htmlFor="week-name">Week name (optional)</label>
           <input
             id="week-name"
+            spellCheck={false}
             maxLength={80}
             placeholder="e.g. Fresh start"
             value={title}

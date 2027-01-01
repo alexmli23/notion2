@@ -5,6 +5,7 @@ import { ENTRY_COLUMNS, SECTIONS, goalsIn, stepsOf, type Entry } from '../lib/en
 import { STEP_PATHS, canPlanNext, nextSunday, toSaturday, toSunday, todayIn } from '../lib/onboarding'
 import { clearWeekDrafts, loadWeekDraft, saveWeekDraft, weekDraftKey } from '../lib/weekDraft'
 import { useFoldedSteps } from '../lib/foldedSteps'
+import { onRowKeyDown, pressRowKey, type Focus, type RowKey } from '../lib/outline'
 import { formatDate, weekLabel, weeksBetween } from '../lib/weeks'
 import GrowText from './GrowText'
 import InfoTip from './InfoTip'
@@ -29,8 +30,8 @@ type WeekData = {
 }
 
 type Mark = { completed: boolean | null; note: string }
-type PlanStep = { key: string; text: string }
-type PlanGoal = { key: string; text: string; steps: PlanStep[] }
+type PlanStep = { id: string; text: string }
+type PlanGoal = { id: string; text: string; steps: PlanStep[] }
 type Draft = {
   step: 1 | 2 | 3
   marks: Record<string, Mark>
@@ -43,7 +44,26 @@ type StepProps = { data: WeekData; draft: Draft; edit: (change: Partial<Draft>) 
 
 const UNMARKED: Mark = { completed: null, note: '' }
 const STEPS = ['Review', 'Prompt', 'Plan'] as const
-const newGoal = (): PlanGoal => ({ key: crypto.randomUUID(), text: '', steps: [] })
+const newStep = (from?: PlanGoal): PlanStep => ({ id: crypto.randomUUID(), text: from?.text ?? '' })
+const newGoal = (from?: PlanStep): PlanGoal => ({
+  id: crypto.randomUUID(),
+  text: from?.text ?? '',
+  steps: [],
+})
+
+/** Gives each row an id. Drafts saved before January 2027 called it a key. */
+const withIds = (plan: Draft['plan']): Draft['plan'] => {
+  const fix = <T extends { id: string }>(row: T & { key?: string }) => ({
+    ...row,
+    id: row.id ?? row.key ?? crypto.randomUUID(),
+  })
+  return Object.fromEntries(
+    Object.entries(plan).map(([section, goals]) => [
+      section,
+      goals.map((goal) => ({ ...fix(goal), steps: goal.steps.map(fix) })),
+    ]),
+  )
+}
 
 async function loadWeek(wantsNext: boolean): Promise<WeekData | string> {
   const { data: auth } = await supabase.auth.getSession()
@@ -170,7 +190,7 @@ function startingDraft(data: WeekData): Draft {
     }
   }
   const reflection = draft.reflection === base?.reflection ? review.reflection : draft.reflection
-  return { ...fresh, ...draft, marks, reflection }
+  return { ...fresh, ...draft, plan: withIds(draft.plan ?? fresh.plan), marks, reflection }
 }
 
 function Review({ data, draft, edit }: StepProps) {
@@ -366,7 +386,7 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
   saving: boolean
   onDone: () => void
 }) {
-  const [focusKey, setFocusKey] = useState('') // the input that was just added
+  const [focus, setFocus] = useState<Focus>({ id: '' }) // the row to put the cursor in
 
   const setGoals = (section: string, goals: PlanGoal[]) =>
     edit({ plan: { ...draft.plan, [section]: goals } })
@@ -379,6 +399,7 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
           <input
             id="week-title"
             className="week-title"
+            spellCheck={false}
             maxLength={40}
             placeholder="e.g. Lock in"
             value={draft.title}
@@ -404,8 +425,17 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
         <div className="week-columns plan-columns">
           {SECTIONS.map((section) => {
             const goals = draft.plan[section.id]
-            const editGoal = (key: string, change: Partial<PlanGoal>) =>
-              setGoals(section.id, goals.map((g) => (g.key === key ? { ...g, ...change } : g)))
+            const editGoal = (id: string, change: Partial<PlanGoal>) =>
+              setGoals(section.id, goals.map((g) => (g.id === id ? { ...g, ...change } : g)))
+            const press = (goal: PlanGoal, stepId: string | undefined, key: RowKey) => {
+              const change = pressRowKey(goals, goal.id, stepId, key, { goal: newGoal, step: newStep })
+              if (!change) return
+              const box = document.activeElement
+              const caret =
+                change.moved && box instanceof HTMLTextAreaElement ? box.selectionStart : undefined
+              setGoals(section.id, change.goals)
+              setFocus({ id: change.focus, caret })
+            }
             return (
               <div key={section.id} className="goal-group plan-group">
                 <div className="goal-group-title">
@@ -420,7 +450,7 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
                     onClick={() => {
                       const goal = newGoal()
                       setGoals(section.id, [...goals, goal])
-                      setFocusKey(goal.key)
+                      setFocus({ id: goal.id })
                     }}
                   >
                     +
@@ -428,7 +458,7 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
                 </div>
 
                 {goals.map((goal, i) => (
-                  <div key={goal.key} className="plan-goal">
+                  <div key={goal.id} className="plan-goal">
                     <div className="plan-row">
                       <button
                         type="button"
@@ -436,47 +466,51 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
                         title="Add a sub-goal"
                         aria-label={`Add a sub-goal to ${goal.text || 'this goal'}`}
                         onClick={() => {
-                          const step = { key: crypto.randomUUID(), text: '' }
-                          editGoal(goal.key, { steps: [...goal.steps, step] })
-                          setFocusKey(step.key)
+                          const step = newStep()
+                          editGoal(goal.id, { steps: [...goal.steps, step] })
+                          setFocus({ id: step.id })
                         }}
                       >
                         +
                       </button>
                       <GrowText
                         oneLine
-                        onEnter={() => {}}
+                        onEnter={() => press(goal, undefined, 'enter')}
+                        onKeyDown={(e) => onRowKeyDown(e, false, (key) => press(goal, undefined, key))}
+                        data-row
                         aria-label={`${section.name} goal ${i + 1}`}
                         placeholder={section.example}
-                        autoFocus={goal.key === focusKey}
+                        focus={goal.id === focus.id ? focus : undefined}
                         maxLength={200}
                         value={goal.text}
-                        onChange={(text) => editGoal(goal.key, { text })}
+                        onChange={(text) => editGoal(goal.id, { text })}
                       />
                       <button
                         type="button"
                         className="remove"
                         aria-label={`Remove ${section.name} goal ${i + 1}`}
-                        onClick={() => setGoals(section.id, goals.filter((g) => g.key !== goal.key))}
+                        onClick={() => setGoals(section.id, goals.filter((g) => g.id !== goal.id))}
                       >
                         ✕
                       </button>
                     </div>
 
                     {goal.steps.map((step) => (
-                      <div key={step.key} className="plan-row plan-step">
+                      <div key={step.id} className="plan-row plan-step">
                         <GrowText
                           oneLine
-                          onEnter={() => {}}
+                          onEnter={() => press(goal, step.id, 'enter')}
+                          onKeyDown={(e) => onRowKeyDown(e, true, (key) => press(goal, step.id, key))}
+                          data-row
                           aria-label="Sub-goal"
                           placeholder="Sub-goal"
-                          autoFocus={step.key === focusKey}
+                          focus={step.id === focus.id ? focus : undefined}
                           maxLength={200}
                           value={step.text}
                           onChange={(text) =>
-                            editGoal(goal.key, {
+                            editGoal(goal.id, {
                               steps: goal.steps.map((s) =>
-                                s.key === step.key ? { ...s, text } : s,
+                                s.id === step.id ? { ...s, text } : s,
                               ),
                             })
                           }
@@ -486,7 +520,7 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
                           className="remove"
                           aria-label="Remove sub-goal"
                           onClick={() =>
-                            editGoal(goal.key, { steps: goal.steps.filter((s) => s.key !== step.key) })
+                            editGoal(goal.id, { steps: goal.steps.filter((s) => s.id !== step.id) })
                           }
                         >
                           ✕
@@ -536,6 +570,13 @@ function WeekForm({ data }: { data: WeekData }) {
 
   async function save() {
     setError('')
+    const unnamed = Object.values(draft.plan)
+      .flat()
+      .some((goal) => !goal.text.trim() && goal.steps.some((s) => s.text.trim()))
+    if (unnamed) {
+      setError('One of your goals has sub-goals but no text. Fill it in first.')
+      return
+    }
     const plan = SECTIONS.flatMap(({ id }) =>
       draft.plan[id]
         .filter((goal) => goal.text.trim())

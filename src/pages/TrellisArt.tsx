@@ -80,7 +80,7 @@ const PLANT = grow()
 export default function TrellisArt() {
   return (
     <svg className="art" viewBox="0 0 660 270" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <path className="art-grass" d="M0 238Q198 222 363 234T660 230V318H0Z" />
+      <ellipse className="art-grass" cx="333" cy="243" rx="140" ry="12" />
       <g transform="translate(222 24) scale(1.1)">
         {PLANT.behind}
         <path className="art-wood" d={TRELLIS} />

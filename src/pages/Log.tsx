@@ -41,7 +41,7 @@ export default function Log({ entries, chapters, latestId, today, next, canPlanN
         ) : canPlanNext && (
           <Link className="next-week" to="/week/new?next=1">Plan next week</Link>
         )}
-        {chapters.length > 0 && (
+        {chapters.length > 0 && entries.length > 0 && (
           <label className="log-filter">
             <span>Chapter</span>
             <select value={chapterId} onChange={(e) => setChapterId(e.target.value)}>

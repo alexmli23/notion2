@@ -17,6 +17,8 @@
 .home .step-pills button:hover { filter: brightness(0.96); }
 .home .step-pills [aria-current] { background: var(--accent); color: #fff; }
 
+.later-step { display: flex; align-items: center; padding: 9px 16px; border: 1px dashed var(--line); border-radius: 22px; color: var(--ink-muted); }
+
 .step-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; }
 .step-footer > span { color: var(--ink-muted); }
 
@@ -65,6 +67,7 @@
 .plan-row { display: flex; align-items: flex-start; gap: 4px; margin-top: 6px; }
 .home .plan-row .remove { margin-top: 5px; }
 .plan .step-footer { margin-top: 0; }
+.home .plan-about { min-height: 2.9em; margin-bottom: 8px; }
 
 @media (max-width: 560px) {
   .plan-top { grid-template-columns: minmax(0, 1fr); }

@@ -3,8 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { supabase } from '../lib/supabase'
 import { invitePath, savedInvite } from '../lib/invites'
 import { getStartPath } from '../lib/onboarding'
-import ThemeToggle from './ThemeToggle'
-import './Login.css'
+import AuthPage from './AuthPage'
 
 export default function Login() {
   const navigate = useNavigate()
@@ -32,19 +31,15 @@ export default function Login() {
   }
 
   return (
-    <main className="login">
-      <ThemeToggle />
-      <div className="login-content">
-        <p className="login-brand">Trellis</p>
-        <h1>Set the week. Show up. Look back.</h1>
-
-        <form
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault()
-            logIn()
-          }}
-        >
+    <AuthPage title="Trellis" lead="Structure for your goals.">
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault()
+          logIn()
+        }}
+      >
+        <div>
           <label htmlFor="email">Email</label>
           <input
             id="email"
@@ -53,8 +48,10 @@ export default function Login() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
+        </div>
 
-          <div className="login-row">
+        <div>
+          <div className="label-row">
             <label htmlFor="password">Password</label>
             <Link to="/forgot-password">Forgot password?</Link>
           </div>
@@ -65,15 +62,19 @@ export default function Login() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
+        </div>
 
-          {error && <p className="login-error" role="alert">{error}</p>}
-          <button type="submit">Log in</button>
-        </form>
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+        <button type="submit">Log in</button>
+      </form>
 
-        <p className="login-footer">
-          New here? <Link to="/signup">Create an account</Link>
-        </p>
-      </div>
-    </main>
+      <p className="box-foot">
+        New here? <Link to="/signup">Create an account</Link>
+      </p>
+    </AuthPage>
   )
 }

@@ -148,6 +148,9 @@ async function loadWeek(wantsNext: boolean): Promise<WeekData | string> {
   }
 }
 
+/** Someone's first week has nothing to review, and some weeks have no prompt to answer. */
+const firstStep = (data: WeekData): Draft['step'] => (data.last ? 1 : data.question ? 2 : 3)
+
 const draftKey = (data: WeekData) => weekDraftKey(data.userId, data.sunday)
 
 /** What's already saved about last week. */
@@ -164,12 +167,12 @@ const savedReview = (data: WeekData): Pick<Draft, 'marks' | 'reflection'> => ({
 function startingDraft(data: WeekData): Draft {
   const review = savedReview(data)
   const fresh: Draft = {
-    step: 1,
+    step: firstStep(data),
     ...review,
     answer: '',
     title: '',
     plan: {
-      pursuits: [newGoal(), newGoal()],
+      pursuits: [newGoal()],
       foundation: [newGoal()],
       side_quests: [newGoal()],
     },
@@ -190,25 +193,21 @@ function startingDraft(data: WeekData): Draft {
     }
   }
   const reflection = draft.reflection === base?.reflection ? review.reflection : draft.reflection
-  return { ...fresh, ...draft, plan: withIds(draft.plan ?? fresh.plan), marks, reflection }
+  return {
+    ...fresh,
+    ...draft,
+    step: Math.max(draft.step ?? 1, fresh.step) as Draft['step'],
+    plan: withIds(draft.plan ?? fresh.plan),
+    marks,
+    reflection,
+  }
 }
 
 function Review({ data, draft, edit }: StepProps) {
   const [open, setOpen] = useState<Record<string, boolean>>({}) // expanded notes
   const { isFolded, fold } = useFoldedSteps()
   const { last } = data
-  if (!last) {
-    return (
-      <section className="card week-single">
-        <h2>Nothing to review yet</h2>
-        <p className="muted">You don't have an earlier week to look back on.</p>
-        <div className="step-footer">
-          <span>1 / 3</span>
-          <button type="button" className="accept" onClick={() => edit({ step: 2 })}>Next →</button>
-        </div>
-      </section>
-    )
-  }
+  if (!last) return null // the first week starts at the prompt
 
   const markOf = (id: string) => draft.marks[id] ?? UNMARKED
   const setMark = (id: string, change: Partial<Mark>) =>
@@ -373,8 +372,12 @@ function Prompt({ data, draft, edit }: StepProps) {
         <p className="muted">There's no prompt this week. You can go straight to your plan.</p>
       )}
       <div className="step-footer">
-        <button type="button" className="outline" onClick={() => edit({ step: 1 })}>← Back</button>
-        <span>2 / 3</span>
+        {data.last ? (
+          <button type="button" className="outline" onClick={() => edit({ step: 1 })}>← Back</button>
+        ) : (
+          <Link className="outline" to="/">← Back</Link>
+        )}
+        <span>{data.last ? '2 / 3' : '1 / 2'}</span>
         <button type="button" className="accept" onClick={() => edit({ step: 3 })}>Next →</button>
       </div>
     </section>
@@ -387,6 +390,8 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
   onDone: () => void
 }) {
   const [focus, setFocus] = useState<Focus>({ id: '' }) // the row to put the cursor in
+  const isFirst = !data.last
+  const hasPrompt = firstStep(data) < 3
 
   const setGoals = (section: string, goals: PlanGoal[]) =>
     edit({ plan: { ...draft.plan, [section]: goals } })
@@ -408,7 +413,7 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
           <p className="card-note">This becomes the entry name in your Log.</p>
         </section>
 
-        <section className="prompt-card">
+        {hasPrompt && <section className="prompt-card">
           <h2 className="section-label">From your prompt</h2>
           {data.question && <p className="prompt-question">{data.question}</p>}
           <p className="prompt-answer">
@@ -416,7 +421,7 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
               ? 'There was no prompt this week.'
               : draft.answer.trim() || 'You skipped the prompt this week. Go back to answer it, or just set your goals.'}
           </p>
-        </section>
+        </section>}
       </div>
 
       <section className="card">
@@ -456,6 +461,7 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
                     +
                   </button>
                 </div>
+                {isFirst && <p className="muted plan-about">{section.short}</p>}
 
                 {goals.map((goal, i) => (
                   <div key={goal.id} className="plan-goal">
@@ -538,10 +544,14 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
       <div>
         {error && <p className="entry-error" role="alert">{error}</p>}
         <div className="step-footer">
-          <button type="button" className="outline" onClick={() => edit({ step: 2 })}>← Back</button>
-          <span>3 / 3</span>
+          {hasPrompt ? (
+            <button type="button" className="outline" onClick={() => edit({ step: 2 })}>← Back</button>
+          ) : (
+            <Link className="outline" to="/">← Back</Link>
+          )}
+          {hasPrompt && <span>{isFirst ? '2 / 2' : '3 / 3'}</span>}
           <button type="button" className="accept" disabled={saving} onClick={onDone}>
-            {saving ? 'Saving…' : 'Done ✓'}
+            {saving ? 'Saving…' : isFirst ? 'Post my week' : 'Done ✓'}
           </button>
         </div>
       </div>
@@ -556,6 +566,7 @@ function WeekForm({ data }: { data: WeekData }) {
   const [saving, setSaving] = useState(false)
   const edit = (change: Partial<Draft>) => setDraft((d) => ({ ...d, ...change }))
   const { last, chapter, sunday } = data
+  const first = firstStep(data)
 
   useEffect(() => {
     saveWeekDraft(draftKey(data), { ...draft, base: savedReview(data) })
@@ -593,7 +604,7 @@ function WeekForm({ data }: { data: WeekData }) {
       last_entry: last?.id ?? null,
       last_reflection: draft.reflection,
       marks: (last?.goals ?? []).map((g) => ({ id: g.id, ...(draft.marks[g.id] ?? UNMARKED) })),
-      week_title: draft.title.trim() || weekLabel(sunday),
+      week_title: draft.title.trim() || (last ? weekLabel(sunday) : 'Week 1'),
       answer: draft.answer,
       plan,
     })
@@ -623,8 +634,10 @@ function WeekForm({ data }: { data: WeekData }) {
           </p>
         </div>
         <nav className="step-pills" aria-label="Steps">
+          {!last && <span className="later-step">Review starts next week</span>}
           {STEPS.map((name, i) => {
             const step = (i + 1) as Draft['step']
+            if (step < first) return null
             return (
               <button
                 key={name}
@@ -632,7 +645,7 @@ function WeekForm({ data }: { data: WeekData }) {
                 aria-current={draft.step === step ? 'step' : undefined}
                 onClick={() => edit({ step })}
               >
-                {step} · {name}
+                {last || first === 2 ? `${step - first + 1} · ${name}` : name}
               </button>
             )
           })}

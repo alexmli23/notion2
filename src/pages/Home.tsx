@@ -6,6 +6,7 @@ import {
   type Entry,
   type Goal,
 } from '../lib/entries'
+import { invitePath, type InviteResult } from '../lib/invites'
 import { STEP_PATHS, canPlanNext, toSunday, todayIn } from '../lib/onboarding'
 import { saveResult } from '../lib/results'
 import { savesSettled } from '../lib/saves'
@@ -202,6 +203,7 @@ export default function Home() {
   const pastWeek = entries.find((entry) => entry.id === params.get('week'))
   const saved = location.state?.weekSaved // the Sunday of the week just posted
   const justSaved = posted && saved === sunday
+  const invite = location.state?.invite as InviteResult | null | undefined // right after signing up
   const hasFriends = friendships.some((f) => f.status === 'accepted')
   const requests = friendships.filter(
     (f) => f.status === 'pending' && f.addressee_id === profile.id,
@@ -221,8 +223,17 @@ export default function Home() {
       {justSaved && latest && (
         <section className="saved-banner" role="status">
           <span>
-            <strong>Week saved ✓</strong> “{latest.title}” is posted. Take your goals with you for the
-            week.
+            {entries.length === 1 ? (
+              <>
+                <strong>Your first week is posted ✓</strong> Come back on Sunday to look back and plan
+                the next one.
+              </>
+            ) : (
+              <>
+                <strong>Week saved ✓</strong> “{latest.title}” is posted. Take your goals with you for
+                the week.
+              </>
+            )}
           </span>
           <CopyWeek entry={latest} textLabel="Copy your goals" results={false} />
           <button
@@ -264,7 +275,7 @@ export default function Home() {
           }
         />
       ) : (
-        <TopCard entry={latest} onMark={mark} />
+        <TopCard entry={latest} sunday={sunday} onMark={mark} />
       )}
 
       <div className="front-lower">
@@ -289,7 +300,22 @@ export default function Home() {
             </Link>
           </div>
 
-          {!posted && (
+          {/* The button above is enough for someone new */}
+          {!latest && <p className="muted">Your friends’ weeks open once you post yours.</p>}
+          {invite && (
+            <p className="muted invited-by" role="status">
+              {invite.state === 'sent' && `We asked @${invite.inviter} to be friends.`}
+              {invite.state === 'friends' && `You and @${invite.inviter} are friends.`}
+              {invite.state === 'failed' && (
+                <>
+                  We couldn't send @{invite.inviter} a friend request.{' '}
+                  <Link className="see-all" to={invitePath(invite.inviter)}>Try again</Link>
+                </>
+              )}
+            </p>
+          )}
+
+          {!posted && latest && (
             <div className="friends-lock">
               <div className="lock-blur" aria-hidden="true"><span /><span /><span /><span /></div>
               <strong>Post your week to see what your friends are up to.</strong>

@@ -3,9 +3,9 @@ import { Link, useNavigate } from 'react-router'
 import { supabase } from '../lib/supabase'
 import { savedInvite } from '../lib/invites'
 import { USERNAME_PATTERN, checkUsername, useAvailability } from '../lib/username'
-import OnboardingLayout from './OnboardingLayout'
+import AuthPage from './AuthPage'
 
-const NEXT_STEP = '/onboarding/how-it-works'
+const NEXT_STEP = '/onboarding'
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 type Field = 'email' | 'username' | 'password'
@@ -77,7 +77,7 @@ export default function Signup() {
           // The database trigger copies these onto the new profile row
           data: {
             username,
-            invited_by: savedInvite() || undefined, // read by FirstWeek, not the trigger
+            invited_by: savedInvite() || undefined, // read by requestInviter, not the trigger
             time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           },
           emailRedirectTo: window.location.origin + NEXT_STEP,
@@ -113,28 +113,25 @@ export default function Signup() {
 
   if (emailSent) {
     return (
-      <OnboardingLayout step={1} title="Check your email">
-        <p className="onboarding-text" role="status">
+      <AuthPage title="Check your email">
+        <p className="box-note" role="status">
           We sent a confirmation link to {email.trim()}. Open it to continue.
         </p>
-      </OnboardingLayout>
+      </AuthPage>
     )
   }
 
   return (
-    <OnboardingLayout step={1} title="Create your account">
-      <p className="onboarding-text muted-text">
-        Takes about two minutes, and you'll plan your first week at the end.
-      </p>
+    <AuthPage title="Create your account">
       <form
-        className="line-form"
+        className="signup-form"
         noValidate
         onSubmit={(e) => {
           e.preventDefault()
           if (!submitting) createAccount()
         }}
       >
-        <div className="onboarding-field">
+        <div>
           <label htmlFor="email">Email</label>
           <input
             id="email"
@@ -147,12 +144,12 @@ export default function Signup() {
             aria-invalid={Boolean(shown('email'))}
             aria-describedby="email-note"
           />
-          <p id="email-note" className={shown('email') && 'error'} aria-live="polite">
+          <p id="email-note" className={`field-note ${shown('email') && 'error'}`} aria-live="polite">
             {shown('email')}
           </p>
         </div>
 
-        <div className="onboarding-field">
+        <div>
           <label htmlFor="username">Username</label>
           <input
             id="username"
@@ -167,12 +164,12 @@ export default function Signup() {
             aria-invalid={Boolean(shown('username'))}
             aria-describedby="username-note"
           />
-          <p id="username-note" className={shown('username') && 'error'} aria-live="polite">
+          <p id="username-note" className={`field-note ${shown('username') && 'error'}`} aria-live="polite">
             {shown('username') || usernameHint}
           </p>
         </div>
 
-        <div className="onboarding-field">
+        <div>
           <label htmlFor="password">Password</label>
           <input
             id="password"
@@ -184,20 +181,18 @@ export default function Signup() {
             aria-invalid={Boolean(shown('password'))}
             aria-describedby="password-note"
           />
-          <p id="password-note" className={shown('password') && 'error'} aria-live="polite">
+          <p id="password-note" className={`field-note ${shown('password') && 'error'}`} aria-live="polite">
             {shown('password') || 'At least 8 characters.'}
           </p>
         </div>
 
-        {formError && <p className="onboarding-error" role="alert">{formError}</p>}
+        {formError && <p className="form-error" role="alert">{formError}</p>}
 
-        <div className="onboarding-actions">
-          <p>Have an account? <Link to="/login">Log in</Link></p>
-          <button type="submit" disabled={submitting}>
-            {submitting ? 'Creating…' : 'Create account'}
-          </button>
-        </div>
+        <button type="submit" disabled={submitting}>
+          {submitting ? 'Creating…' : 'Create account'}
+        </button>
       </form>
-    </OnboardingLayout>
+      <p className="box-foot">Have an account? <Link to="/login">Log in</Link></p>
+    </AuthPage>
   )
 }

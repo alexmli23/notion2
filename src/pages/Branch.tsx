@@ -17,16 +17,17 @@ const SIZES = [1, 1.1, 0.9, 1.05, 0.95, 1.15, 0.88]
 type Props = {
   progress: ChapterProgress | null
   lively: boolean // whether insects and birds visit
+  label?: string // when it isn't about a chapter
 }
 
-export default function Branch({ progress, lively }: Props) {
+export default function Branch({ progress, lively, label: given }: Props) {
   const weeks = progress?.weeks ?? 1
   const perWeek = Math.max(1, Math.round(LEAVES / weeks))
   const total = weeks * perWeek
   const done = progress ? progress.week / weeks : 0
-  const label = progress
+  const label = given ?? (progress
     ? `${progress.name}: Week ${progress.week} of ${progress.weeks}`
-    : 'No chapter right now'
+    : 'No chapter right now')
 
   return (
     <div

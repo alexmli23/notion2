@@ -234,8 +234,12 @@
 .home .goal-group-title .add-goal { width: 36px; height: 36px; margin: 0; padding: 0 0 2px; border: 0; border-radius: 8px; background: none; color: var(--accent-text); font-size: 22px; }
 .home .goal-group-title .add-goal:hover { background: var(--hover); }
 
-/* The goals always take the same room, so the page below them stays put */
-.goal-scroll { height: 216px; margin-inline: -30px -8px; padding-inline: 30px 8px; overflow-y: auto; scrollbar-width: thin; scrollbar-gutter: stable; scrollbar-color: var(--line) transparent; }
+/* Before your first week */
+.home .empty-goals p { min-height: 42px; padding: 8px 0; border-bottom: 1px dashed var(--line); color: var(--ink-muted); font-size: 16px; }
+.home .invited-by { margin-top: 10px; }
+
+/* As tall as the goals, up to a limit. After that they scroll, so the page below never gets pushed far down. */
+.goal-scroll { max-height: 216px; margin-inline: -30px -8px; padding-inline: 30px 8px; overflow-y: auto; scrollbar-width: thin; scrollbar-gutter: stable; scrollbar-color: var(--line) transparent; }
 
 /* Shadows at the edges show there's more to scroll to */
 .fade-scroll {
@@ -319,7 +323,7 @@
   .week-columns { grid-template-columns: minmax(0, 1fr); }
   .front-lower { grid-template-columns: minmax(0, 1fr); }
   .front-lower > section:first-child { padding: 0 0 40px; }
-  .goal-scroll { height: auto; overflow: visible; scrollbar-gutter: auto; }
+  .goal-scroll { max-height: none; overflow: visible; scrollbar-gutter: auto; }
   .front-lower > section + section { padding: 32px 0 0; border-width: 1px 0 0; border-top: 1px solid var(--line); }
 }
 @media (max-width: 560px) {

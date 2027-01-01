@@ -80,3 +80,28 @@ export async function answerInvite(ownId: string, username: string): Promise<Fri
   }
   return state
 }
+
+/** How asking the person who invited you went. */
+export type InviteResult = { inviter: string; state: 'sent' | 'friends' | 'failed' }
+
+/**
+ * Asks the person who sent the invite to be friends, if there was one. Never throws,
+ * so it can't block someone from finishing. The home page offers the link again if it fails.
+ */
+export async function requestInviter(ownId: string): Promise<InviteResult | null> {
+  let inviter = savedInvite()
+  try {
+    // The account remembers the invite too, for when they continue in another browser
+    if (!inviter) {
+      const { data } = await supabase.auth.getUser()
+      inviter = String(data.user?.user_metadata.invited_by ?? '')
+    }
+    if (!inviter) return null
+    const state = await answerInvite(ownId, inviter)
+    forgetInvite()
+    return state === 'sent' || state === 'friends' ? { inviter, state } : null
+  } catch (err) {
+    console.error(err)
+    return inviter ? { inviter, state: 'failed' } : null
+  }
+}

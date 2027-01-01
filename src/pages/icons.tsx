@@ -23,6 +23,8 @@ export const CrossIcon = () => <Icon><path d="M6 6l12 12M18 6 6 18" /></Icon>
 export const HalfIcon = () => (
   <Icon><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor" /></Icon>
 )
+export const ArrowIcon = () => <Icon><path d="M4 12h16M13 5l7 7-7 7" /></Icon>
+export const HeartIcon = () => <Icon><path d="M12 20S3 14.500 3 8.500A4.700 4.700 0 0 1 12 6.500a4.700 4.700 0 0 1 9 2C21 14.500 12 20 12 20z" /></Icon>
 export const TrashIcon = () => <Icon><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" /></Icon>
 export const BellIcon = () => (
   <Icon><path d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4zM10 21h4" /></Icon>

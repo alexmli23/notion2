@@ -10,17 +10,38 @@ import StepsToggle from './StepsToggle'
 
 type Props = {
   entry: Entry | undefined // the last week you posted
+  sunday: string // this week
   onMark: (goalId: string, completed: boolean | null) => void
 }
 
 // Last week's goals, until this week is planned
-export default function TopCard({ entry, onMark }: Props) {
+export default function TopCard({ entry, sunday, onMark }: Props) {
   const { isFolded, fold } = useFoldedSteps()
   if (!entry) {
     return (
-      <section className="week-head">
-        <h2 className="week-title">Plan your week</h2>
-        <Link className="add-button" to="/week/new">Start planning</Link>
+      <section>
+        <div className="week-head">
+          <div>
+            <h2 className="week-title">Plan your first week</h2>
+            <div className="week-dates">
+              <p className="muted">{formatDate(sunday)} – {formatDate(toSaturday(sunday))}</p>
+            </div>
+          </div>
+          <Link className="add-button" to="/week/new">Start planning</Link>
+        </div>
+        <div className="week-columns">
+          {SECTIONS.map((section) => (
+            <div key={section.id} className="empty-goals">
+              <div className="goal-group-title">
+                <h3 className="section-label">
+                  {section.name} <InfoTip about={section.name} text={section.tip} />
+                </h3>
+              </div>
+              <p>{section.example}</p>
+              <p />
+            </div>
+          ))}
+        </div>
       </section>
     )
   }

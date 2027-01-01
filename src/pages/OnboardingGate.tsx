@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Navigate, Outlet, useLocation } from 'react-router'
+import { Navigate, Outlet } from 'react-router'
 import { supabase } from '../lib/supabase'
-import { STEP_PATHS, type OnboardingContext, type Profile } from '../lib/onboarding'
+import { requestInviter } from '../lib/invites'
+import { FINISHED, type OnboardingContext, type Profile } from '../lib/onboarding'
 
-// Wraps steps 2–5: loads the profile and keeps people on steps they've reached
+// Wraps the walkthrough: loads the profile, and sends people home once they've finished
 export default function OnboardingGate() {
-  const { pathname } = useLocation()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'signedOut' | 'failed'>('loading')
 
@@ -52,18 +52,16 @@ export default function OnboardingGate() {
   }
   if (!profile) return null
 
-  const reached = profile.onboarding_step
-  const current = Number(Object.keys(STEP_PATHS).find((s) => STEP_PATHS[Number(s)] === pathname))
-  if (reached > 5) return <Navigate to="/" replace />
-  if (current > reached) return <Navigate to={STEP_PATHS[reached]} replace />
+  if (profile.onboarding_step >= FINISHED) return <Navigate to="/" replace />
 
-  const saveStep: OnboardingContext['saveStep'] = async (nextStep, changes = {}) => {
-    const update = { ...changes, onboarding_step: Math.max(reached, nextStep) }
-    const { error } = await supabase.from('profiles').update(update).eq('id', profile.id)
-    if (error) return error.message
-    setProfile({ ...profile, ...update })
-    return ''
+  const finish: OnboardingContext['finish'] = async () => {
+    const invite = await requestInviter(profile.id)
+    const { error } = await supabase
+      .from('profiles')
+      .update({ onboarding_step: FINISHED })
+      .eq('id', profile.id)
+    return { error: error?.message ?? '', invite }
   }
 
-  return <Outlet context={{ profile, saveStep } satisfies OnboardingContext} />
+  return <Outlet context={{ profile, finish } satisfies OnboardingContext} />
 }

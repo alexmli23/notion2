@@ -1,15 +1,11 @@
-import { BrowserRouter, Link, Route, Routes } from 'react-router'
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router'
 import About from './pages/About'
 import ChapterPage from './pages/ChapterPage'
 import EntryPage from './pages/EntryPage'
-import FirstChapter from './pages/FirstChapter'
-import FirstWeek from './pages/FirstWeek'
 import ForgotPassword from './pages/ForgotPassword'
 import Friends from './pages/Friends'
 import Home from './pages/Home'
-import HowItWorks from './pages/HowItWorks'
 import Invite from './pages/Invite'
-import InviteFriends from './pages/InviteFriends'
 import Layout from './pages/Layout'
 import Login from './pages/Login'
 import NewChapter from './pages/NewChapter'
@@ -17,6 +13,7 @@ import OnboardingGate from './pages/OnboardingGate'
 import ResetPassword from './pages/ResetPassword'
 import Settings from './pages/Settings'
 import Signup from './pages/Signup'
+import Walkthrough from './pages/Walkthrough'
 import WeekPage from './pages/WeekPage'
 
 function ComingSoon() {
@@ -47,11 +44,10 @@ export default function App() {
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/invite/:username" element={<Invite />} />
-        <Route path="/onboarding/invite" element={<InviteFriends />} />
         <Route path="/onboarding" element={<OnboardingGate />}>
-          <Route path="how-it-works" element={<HowItWorks />} />
-          <Route path="chapter" element={<FirstChapter />} />
-          <Route path="first-week" element={<FirstWeek />} />
+          <Route index element={<Walkthrough />} />
+          {/* Each step used to have its own page */}
+          <Route path="*" element={<Navigate to="/onboarding" replace />} />
         </Route>
         <Route path="*" element={<ComingSoon />} />
       </Routes>

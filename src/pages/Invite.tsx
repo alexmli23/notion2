@@ -9,7 +9,10 @@ import {
   type FriendState,
 } from '../lib/invites'
 import { getStartPath } from '../lib/onboarding'
-import './Onboarding.css'
+import AuthPage from './AuthPage'
+
+const FRIENDS_SEE =
+  'Friends see your goals and weekly prompt answer. Your ✓, ✕ and reflection are only for you.'
 
 type View = 'loading' | 'signedOut' | 'failed' | FriendState
 
@@ -77,8 +80,8 @@ export default function Invite() {
       `${name} invited you to Trellis`,
       "Plan a few goals each week and see your friends' weeks once you've posted your own.",
     ],
-    none: [`Add ${name} as a friend?`, 'Friends see your goals and prompt answers, never how your week went.'],
-    received: [`${name} wants to be friends`, 'Friends see your goals and prompt answers, never how your week went.'],
+    none: [`Add ${name} as a friend?`, FRIENDS_SEE],
+    received: [`${name} wants to be friends`, FRIENDS_SEE],
     sent: ['Request sent', `You'll be friends once ${name} accepts it on their Friends page.`],
     friends: [`You and ${name} are friends`, "You'll see each other's weeks once you've both posted."],
     self: ['This is your invite link', 'Send it to a friend. When they open it, they can add you.'],
@@ -88,30 +91,24 @@ export default function Invite() {
   const [title, body] = text[view]
 
   return (
-    <div className="onboarding">
-      <header className="onboarding-header"><span className="onboarding-logo">Trellis</span></header>
-      <main className="onboarding-card">
-        <h1>{title}</h1>
-        <p className="onboarding-text">{body}</p>
-        {error && <p className="onboarding-error invite-error" role="alert">{error}</p>}
-        <div className="onboarding-actions">
-          {view === 'signedOut' ? (
-            <>
-              <p>Have an account? <Link to="/login">Log in</Link></p>
-              <Link className="button-link" to="/signup">Create an account</Link>
-            </>
-          ) : (
-            <>
-              <Link to="/">Go to home</Link>
-              {(view === 'none' || view === 'received') && (
-                <button type="button" disabled={busy} onClick={answer}>
-                  {view === 'none' ? 'Send friend request' : 'Accept'}
-                </button>
-              )}
-            </>
+    <AuthPage title={title}>
+      <p className="box-note">{body}</p>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {view === 'signedOut' ? (
+        <>
+          <Link className="button-link" to="/signup">Create an account</Link>
+          <p className="box-foot">Have an account? <Link to="/login">Log in</Link></p>
+        </>
+      ) : (
+        <>
+          {(view === 'none' || view === 'received') && (
+            <button type="button" disabled={busy} onClick={answer}>
+              {view === 'none' ? 'Send friend request' : 'Accept'}
+            </button>
           )}
-        </div>
-      </main>
-    </div>
+          <p className="box-foot"><Link to="/">Go to home</Link></p>
+        </>
+      )}
+    </AuthPage>
   )
 }

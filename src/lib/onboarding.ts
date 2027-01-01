@@ -1,4 +1,5 @@
 import { useOutletContext } from 'react-router'
+import type { InviteResult } from './invites'
 import { supabase } from './supabase'
 
 export type Profile = {
@@ -10,20 +11,23 @@ export type Profile = {
 
 export type OnboardingContext = {
   profile: Profile
-  /** Saves profile changes and unlocks nextStep. Returns an error message, or ''. */
-  saveStep: (nextStep: number, changes?: Partial<Profile>) => Promise<string>
+  /** Marks signing up as done, and asks whoever invited them to be friends. */
+  finish: () => Promise<{ error: string; invite: InviteResult | null }>
 }
 
 export const useOnboarding = () => useOutletContext<OnboardingContext>()
 
+// New accounts start at 2, and finishing the walkthrough makes it 6.
+// 3 to 5 were pages of their own, so older accounts may have stopped there.
+export const FINISHED = 6
 export const STEP_PATHS: Record<number, string> = {
-  2: '/onboarding/how-it-works',
-  3: '/onboarding/chapter', // was profile setup; some accounts may have stopped there
-  4: '/onboarding/chapter',
-  5: '/onboarding/first-week',
+  2: '/onboarding',
+  3: '/onboarding',
+  4: '/onboarding',
+  5: '/onboarding',
 }
 
-/** Where to send someone after login: their first unfinished step, or home. */
+/** Where to send someone after login: the walkthrough if they haven't finished it, or home. */
 export async function getStartPath(userId: string): Promise<string> {
   const { data } = await supabase
     .from('profiles')

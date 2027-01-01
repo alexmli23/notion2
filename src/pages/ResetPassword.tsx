@@ -3,8 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { supabase } from '../lib/supabase'
 import { getStartPath } from '../lib/onboarding'
 import { doneResetting, isResetting } from '../lib/recovery'
-import ThemeToggle from './ThemeToggle'
-import './Login.css'
+import AuthPage from './AuthPage'
 
 const MIN_PASSWORD = 8
 
@@ -52,22 +51,18 @@ export default function ResetPassword() {
   if (!checked) return null
 
   return (
-    <main className="login">
-      <ThemeToggle />
-      <div className="login-content">
-        <p className="login-brand">Trellis</p>
-        <h1>{account ? 'Set a new password' : "This link doesn't work anymore"}</h1>
-
-        {account ? (
-          <form
-            noValidate
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (!saving) save(account.id)
-            }}
-          >
-            {/* Tells password managers which account this is */}
-            <input type="email" autoComplete="username" value={account.email} readOnly hidden />
+    <AuthPage title={account ? 'Set a new password' : "This link doesn't work anymore"}>
+      {account ? (
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!saving) save(account.id)
+          }}
+        >
+          {/* Tells password managers which account this is */}
+          <input type="email" autoComplete="username" value={account.email} readOnly hidden />
+          <div>
             <label htmlFor="password">New password</label>
             <input
               id="password"
@@ -76,6 +71,8 @@ export default function ResetPassword() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
+          </div>
+          <div>
             <label htmlFor="repeat">New password again</label>
             <input
               id="repeat"
@@ -84,16 +81,24 @@ export default function ResetPassword() {
               value={repeat}
               onChange={(e) => setRepeat(e.target.value)}
             />
-            {error && <p className="login-error" role="alert">{error}</p>}
-            <button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save password'}</button>
-          </form>
-        ) : (
-          <>
-            <p className="login-note">Reset links work once and expire. You can get a new one.</p>
-            <p className="login-footer"><Link to="/forgot-password">Send a new link</Link></p>
-          </>
-        )}
-      </div>
-    </main>
+          </div>
+          {error && (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          )}
+          <button type="submit" disabled={saving}>
+            {saving ? 'Saving…' : 'Save password'}
+          </button>
+        </form>
+      ) : (
+        <>
+          <p className="box-note">Reset links work once and expire. You can get a new one.</p>
+          <p className="box-foot">
+            <Link to="/forgot-password">Send a new link</Link>
+          </p>
+        </>
+      )}
+    </AuthPage>
   )
 }

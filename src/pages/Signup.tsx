@@ -122,7 +122,7 @@ export default function Signup() {
   }
 
   return (
-    <AuthPage title="Create your account">
+    <AuthPage about title="Create your account">
       <form
         className="signup-form"
         noValidate

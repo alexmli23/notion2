@@ -31,7 +31,7 @@ export default function Login() {
   }
 
   return (
-    <AuthPage title="Trellis" lead="Structure for your goals.">
+    <AuthPage about title="Trellis" lead="Structure for your goals.">
       <form
         noValidate
         onSubmit={(e) => {

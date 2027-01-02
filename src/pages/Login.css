@@ -80,6 +80,8 @@
 .box-note { color: var(--ink-muted); text-align: center; overflow-wrap: anywhere; }
 .box-note strong { color: var(--ink); font-weight: 600; }
 .box-foot { color: var(--ink-muted); font-size: 15px; text-align: center; }
+.box.small .box-about { margin-top: -10px; }
+.box .box-about a { color: var(--ink-muted); }
 
 .boxed .theme-toggle {
   position: absolute;

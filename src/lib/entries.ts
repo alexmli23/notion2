@@ -17,8 +17,8 @@ export const SECTIONS = [
     name: 'Foundation',
     example: 'e.g. Sleep 8+ hours',
     question: 'What keeps you steady?',
-    text: 'Your non-negotiables, like sleep, food, movement, and faith. When these slip, everything else gets harder.',
-    short: 'Your non-negotiables, like sleep, food, movement, and faith.',
+    text: 'Your physical, mental, and spiritual non-negotiables. When these slip, everything else gets harder.',
+    short: 'Your physical, mental, and spiritual non-negotiables.',
   },
   {
     id: 'side_quests',

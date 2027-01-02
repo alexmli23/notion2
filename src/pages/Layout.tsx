@@ -43,13 +43,16 @@ export default function Layout() {
   const { pathname } = useLocation()
   const [reloads, setReloads] = useState(0)
   const [account, setAccount] = useState<Account | null>(null)
+  const [loaded, setLoaded] = useState(false)
 
   // Reloads as you move around, so a new chapter shows up in the menu
   useEffect(() => {
     let stale = false
     loadAccount()
       .then((result) => {
-        if (!stale) setAccount(result)
+        if (stale) return
+        setAccount(result)
+        setLoaded(true)
       })
       .catch(console.error)
     return () => {
@@ -86,6 +89,13 @@ export default function Layout() {
                 onLogOut={logOut}
               />
             </>
+          )}
+          {/* About is the one page here that's open to everyone */}
+          {loaded && !account && pathname === '/about' && (
+            <nav className="site-join">
+              <Link to="/login">Log in</Link>
+              <Link to="/signup">Create an account</Link>
+            </nav>
           )}
         </div>
       </header>

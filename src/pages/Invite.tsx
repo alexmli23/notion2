@@ -91,7 +91,7 @@ export default function Invite() {
   const [title, body] = text[view]
 
   return (
-    <AuthPage title={title}>
+    <AuthPage about={view === 'signedOut'} title={title}>
       <p className="box-note">{body}</p>
       {error && <p className="form-error" role="alert">{error}</p>}
       {view === 'signedOut' ? (

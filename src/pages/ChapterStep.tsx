@@ -2,16 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
 import { toSaturday, toSunday, todayIn, useOnboarding } from '../lib/onboarding'
 import { weeksBetween } from '../lib/weeks'
-
-// How other people might split up a year. Each adds up to 52 weeks.
-const EXAMPLES = [
-  {
-    name: 'School',
-    chapters: [['Fall semester', 16], ['Winter break', 6], ['Spring semester', 16], ['Summer', 14]],
-  },
-  { name: 'Work', chapters: [['Q1', 13], ['Q2', 13], ['Q3', 13], ['Q4', 13]] },
-  { name: 'Life', chapters: [['New city', 9], ['Marathon training', 18], ['Wedding planning', 25]] },
-] as const
+import ChapterExamples from './ChapterExamples'
 
 type Props = { heading: ReactNode; back: ReactNode; onNext: () => void }
 
@@ -84,19 +75,7 @@ export default function ChapterStep({ heading, back, onNext }: Props) {
       <div className="walk-body">
         {heading}
         <div className="timelines">
-          {EXAMPLES.map((example) => (
-            <section key={example.name}>
-              <h2>{example.name}</h2>
-              <ul className="timeline">
-                {example.chapters.map(([chapter, length]) => (
-                  <li key={chapter} style={{ width: `${(length / 52) * 100}%` }}>
-                    {chapter}
-                    <small>{length} weeks</small>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
+          <ChapterExamples />
 
           <section className="timeline-yours">
             <h2>Yours</h2>

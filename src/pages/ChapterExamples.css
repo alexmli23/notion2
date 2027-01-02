@@ -1,0 +1,9 @@
+/* A year split into chapters: the walkthrough and the About page */
+.timeline { display: flex; padding-top: 14px !important; }
+.timeline li { position: relative; min-width: 56px; padding: 8px 6px 0 0; border-top: 3px solid light-dark(#8a6f52, #8f7a62); font-size: 15px; font-weight: 600; line-height: 1.25; }
+.timeline li::before { content: ''; position: absolute; top: -8px; left: 0; height: 13px; border-left: 3px solid light-dark(#8a6f52, #8f7a62); }
+.timeline small { display: block; color: var(--ink-muted); font-size: 13px; font-weight: 400; white-space: nowrap; }
+
+@media (max-width: 640px) {
+  .timeline li { font-size: 14px; }
+}

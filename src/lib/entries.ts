@@ -1,28 +1,32 @@
 import { weekOver } from './onboarding'
 
 // Focus is stored as 'pursuits', the name it had first.
-// short is for people who are new: the walkthrough and the first week's plan. tip is behind the ⓘ.
+// question and text are on the About page and behind the ⓘ. short is for the walkthrough and the
+// first week's plan.
 export const SECTIONS = [
   {
     id: 'pursuits',
     name: 'Focus',
     example: 'e.g. Finish problem set 5',
-    short: 'Your main thing right now, like school, work or a sport.',
-    tip: "What's your main thing in this chapter of your life, and how are you attacking it? For most students, that's school. It could also be work, a sport, music or teaching.",
+    question: 'What are you working toward?',
+    text: 'The main thing(s) you’re putting your energy into this chapter: school, work, a job search, a sport, music, a creative project, a business you’re starting.',
+    short: 'The main thing(s) you’re working toward, like school or work.',
   },
   {
     id: 'foundation',
     name: 'Foundation',
     example: 'e.g. Sleep 8+ hours',
-    short: 'The basics everything else is built on. Sleep, anyone?',
-    tip: "You can't perform without a healthy body, mind and spirit. These are the basics everything else is built on. Sleep, anyone?",
+    question: 'What keeps you steady?',
+    text: 'Your non-negotiables, like sleep, food, movement, and faith. When these slip, everything else gets harder.',
+    short: 'Your non-negotiables, like sleep, food, movement, and faith.',
   },
   {
     id: 'side_quests',
     name: 'Side Quests',
     example: 'e.g. Call grandma',
-    short: 'Something just because. No long-term goal required.',
-    tip: "What are you doing this week just because? No long-term goal required. A day trip, a call home, a batch of cookies. Spontaneity isn't a distraction; it's a necessary intervention.",
+    question: 'What’s off the main path?',
+    text: 'Anything worth doing that isn’t tied to your bigger goals. Fix your bike, get a new high score on Krillion, finally call that old friend.',
+    short: 'Anything worth doing that isn’t tied to your bigger goals.',
   },
 ] as const
 

@@ -16,6 +16,8 @@
 
 .walk-top { display: flex; align-items: center; gap: 18px; color: var(--ink-muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .walk-top .branch { margin: 0; }
+.walk-close { display: grid; flex: none; place-items: center; width: 44px; height: 44px; margin: -10px -12px -10px -8px; border-radius: 50%; color: var(--ink-muted); }
+.walk-close:hover { background: var(--hover); color: var(--ink); }
 .walk-step { display: flex; flex: 1; flex-direction: column; }
 .walk-body { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 20px; padding: 20px 0 24px; animation: walk-in 350ms ease-out; }
 .walk-body.centered { text-align: center; }
@@ -29,21 +31,6 @@
 .box .arrow { width: 60px; padding: 0; }
 .walk .arrow .icon { width: 22px; height: 22px; stroke-width: 2.2; }
 .back .icon { rotate: 180deg; }
-
-/* Welcome */
-.art { display: block; width: 100%; }
-.art-grass { fill: light-dark(#cfdcae, #2c3a26); }
-.art-wood { fill: light-dark(#867056, #cdbb9f); }
-.art-stem { fill: none; stroke: light-dark(#6f8a4a, #7f9a5a); stroke-linecap: round; stroke-linejoin: round; animation: art-in 500ms both; }
-.art-leaf { animation: grow 600ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
-.art-leaf.g1 { fill: #a5d063; }
-.art-leaf.g2 { fill: #6fa84f; }
-.art-leaf.g3 { fill: #3b7f48; }
-.art-leaf.g4 { fill: #c0dd80; }
-.art-leaf.g5 { fill: #4b9256; }
-.art-leaf.g6 { fill: #1f5c37; }
-.art-leaf .vein { fill: none; stroke: rgb(255 255 255 / 0.4); stroke-width: 0.8; }
-@keyframes art-in { from { opacity: 0; } }
 
 /* How a week works */
 .week-parts li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; gap: 6px 36px; padding: 15px 0; }
@@ -61,7 +48,7 @@
 /* Three kinds of goals */
 .goal-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; padding-top: 12px; }
 .goal-kinds h2 { margin-bottom: 6px; color: var(--accent-text); font-size: 22px; }
-.goal-kinds p { min-height: 48px; }
+.goal-kinds p { min-height: 72px; }
 .goal-kinds ul { margin-top: 12px; }
 .goal-kinds li { padding: 4px 0; color: var(--ink-muted); font-size: 15px; }
 
@@ -69,10 +56,6 @@
 .timelines { display: grid; gap: 18px; }
 .timelines section { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: start; }
 .timelines h2 { padding-top: 2px; color: var(--accent-text); }
-.timeline { display: flex; padding-top: 14px !important; }
-.timeline li { position: relative; min-width: 56px; padding: 8px 6px 0 0; border-top: 3px solid light-dark(#8a6f52, #8f7a62); font-size: 15px; font-weight: 600; line-height: 1.25; }
-.timeline li::before { content: ''; position: absolute; top: -8px; left: 0; height: 13px; border-left: 3px solid light-dark(#8a6f52, #8f7a62); }
-.timeline small { display: block; color: var(--ink-muted); font-size: 13px; font-weight: 400; white-space: nowrap; }
 .timelines .timeline-yours { padding-top: 8px; }
 .timeline-yours h2 { padding-top: 11px; }
 .chapter-fields { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 10px; }
@@ -85,15 +68,6 @@
 /* Friends */
 .sharing { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; gap: 32px; }
 .sharing > ul { display: grid; gap: 18px; }
-.example-week { padding: 20px 24px; border-radius: 28px; background: var(--card); }
-.example-week header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
-.example-week header strong { font-size: 22px; letter-spacing: -0.03em; }
-.example-week header span { color: var(--ink-muted); font-size: 13px; }
-.example-week li { padding: 6px 0; }
-.example-kudos { display: flex; gap: 10px; margin-top: 10px; padding: 8px 0; font-size: 15px; }
-.walk .example-kudos .icon { flex: none; margin-top: 2px; fill: currentColor; color: var(--red); }
-.example-comment { display: flex; gap: 10px; padding: 10px 14px; border-radius: 18px; background: var(--page); font-size: 15px; line-height: 1.35; }
-.example-comment > span:first-child { display: grid; flex: none; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #2f55c4; color: #fff; font-size: 12px; font-weight: 700; }
 .walk-invite { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .walk-invite .invite { display: flex; margin: 0; flex-wrap: wrap; align-items: center; gap: 10px; }
 .walk-invite .invite span { color: var(--ink-muted); font-size: 13px; overflow-wrap: anywhere; }
@@ -102,7 +76,7 @@
   .walk { min-height: calc(100svh - 24px); }
   .walk-actions button { padding-inline: 18px; white-space: nowrap; }
   .box .walk-actions .arrow { width: 54px; padding: 0; }
-  .art { height: min(300px, 38svh); }
+  .walk .art { height: min(300px, 38svh); }
   .week-parts li { grid-template-columns: minmax(0, 1fr); padding: 14px 0; }
   .goal-kinds { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: 18px; }
   .goal-kinds ul { display: none; }
@@ -111,7 +85,6 @@
   .timelines section { grid-template-columns: minmax(0, 1fr); }
   .timelines h2 { padding: 0; }
   .timeline-yours h2 { padding-bottom: 8px; }
-  .timeline li { font-size: 14px; }
   .chapter-fields { grid-template-columns: 1fr 1fr; }
   .chapter-fields > :first-child { grid-column: 1 / -1; }
   .sharing { grid-template-columns: minmax(0, 1fr); gap: 20px; }
@@ -120,6 +93,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .walk-body, .art-stem, .art-leaf { animation: none; }
+  .walk-body { animation: none; }
   .your-length > span { transition: none; }
 }

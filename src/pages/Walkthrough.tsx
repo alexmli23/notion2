@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-router'
 import { SECTIONS } from '../lib/entries'
-import { useOnboarding } from '../lib/onboarding'
+import type { OnboardingContext } from '../lib/onboarding'
 import Branch from './Branch'
+import ChapterExamples from './ChapterExamples'
 import ChapterStep from './ChapterStep'
 import FriendsStep from './FriendsStep'
 import TrellisArt from './TrellisArt'
@@ -75,9 +76,10 @@ const KindsOfGoals = () => (
 
 // What someone sees right after creating an account. The step is in the address,
 // so the browser's back button and refreshing work.
-export default function Walkthrough() {
+// As a replay, from the About page, there's nothing to fill in or save.
+export default function Walkthrough({ replay = false }: { replay?: boolean }) {
   const navigate = useNavigate()
-  const { profile, finish } = useOnboarding()
+  const account = useOutletContext<OnboardingContext | null>() // not there in a replay
   const [params] = useSearchParams()
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -95,12 +97,13 @@ export default function Walkthrough() {
     heading.current?.focus({ preventScroll: true })
   }, [step])
 
-  const go = (to: number) => navigate(`/onboarding?step=${to}`)
+  const go = (to: number) => navigate(`${replay ? '/about/walkthrough' : '/onboarding'}?step=${to}`)
 
   async function goHome() {
+    if (!account) return
     setError('')
     setSaving(true)
-    const { error: failed, invite } = await finish()
+    const { error: failed, invite } = await account.finish()
     if (failed) {
       setError(failed)
       setSaving(false)
@@ -114,6 +117,10 @@ export default function Walkthrough() {
       <h1 ref={heading} tabIndex={-1}>{text}</h1>
       <p className="lead">{lead}</p>
     </div>
+  )
+  const chapterTitle = title(
+    'Set bigger goals with chapters',
+    'A chapter is a stretch of time with its own longer-term goals. You decide when your chapters start and end.',
   )
   const back = step > 1 && (
     <button type="button" className="outline arrow back" aria-label="Back" onClick={() => go(step - 1)}>
@@ -131,14 +138,14 @@ export default function Walkthrough() {
             label={`Step ${step} of ${STEPS}`}
           />
           <span aria-hidden="true">{step} of {STEPS}</span>
+          {replay && (
+            <Link className="walk-close" to="/about" aria-label="Close" title="Close"><CrossIcon /></Link>
+          )}
         </div>
 
-        {step === 4 ? (
+        {step === 4 && !replay ? (
           <ChapterStep
-            heading={title(
-              'Set bigger goals with chapters',
-              'A chapter is a stretch of time with its own longer-term goals. You decide when your chapters start and end.',
-            )}
+            heading={chapterTitle}
             back={back}
             onNext={() => go(5)}
           />
@@ -172,13 +179,19 @@ export default function Walkthrough() {
                   <KindsOfGoals />
                 </>
               )}
+              {step === 4 && (
+                <>
+                  {chapterTitle}
+                  <div className="timelines"><ChapterExamples /></div>
+                </>
+              )}
               {step === 5 && (
                 <>
                   {title(
                     'Share it with a few friends',
                     'It’s easier to follow through when someone is rooting for you.',
                   )}
-                  <FriendsStep username={profile.username} />
+                  <FriendsStep username={account?.profile.username} />
                 </>
               )}
               {error && <p className="form-error" role="alert">{error}</p>}
@@ -191,6 +204,8 @@ export default function Walkthrough() {
                   <button type="button" className="arrow" aria-label="Next" onClick={() => go(step + 1)}>
                     <ArrowIcon />
                   </button>
+                ) : replay ? (
+                  <button type="button" onClick={() => navigate('/about')}>Done</button>
                 ) : (
                   <button type="button" disabled={saving} onClick={goHome}>
                     {saving ? 'Saving…' : 'Go to home'}

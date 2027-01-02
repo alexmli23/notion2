@@ -7,7 +7,7 @@ import { reactionsOn } from '../lib/reactions'
 import type { EntryDraft, GoalDraft } from '../lib/useEntryDraft'
 import ConfirmGoalDelete from './ConfirmGoalDelete'
 import GrowText from './GrowText'
-import InfoTip from './InfoTip'
+import { SectionTip } from './InfoTip'
 import MarkButtons from './MarkButtons'
 import StepsToggle from './StepsToggle'
 import { TrashIcon } from './icons'
@@ -204,7 +204,7 @@ export default function EntryEditor({ week, className, notes = false, compact = 
           return (
             <div key={section.id} className="goal-group">
               <h3 className="section-label">
-                {section.name} <InfoTip about={section.name} text={section.tip} />
+                {section.name} <SectionTip section={section} />
               </h3>
               <ul>{goals.map((goal) => goalRow(goal, section.example))}</ul>
               {addButton}
@@ -216,7 +216,7 @@ export default function EntryEditor({ week, className, notes = false, compact = 
           <div key={section.id} className="goal-group">
             <div className="goal-group-title">
               <h3 className="section-label">
-                {section.name} <InfoTip about={section.name} text={section.tip} />
+                {section.name} <SectionTip section={section} />
               </h3>
               {addButton}
             </div>

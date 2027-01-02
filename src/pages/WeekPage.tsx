@@ -8,7 +8,7 @@ import { useFoldedSteps } from '../lib/foldedSteps'
 import { onRowKeyDown, pressRowKey, type Focus, type RowKey } from '../lib/outline'
 import { formatDate, weekLabel, weeksBetween } from '../lib/weeks'
 import GrowText from './GrowText'
-import InfoTip from './InfoTip'
+import InfoTip, { SectionTip } from './InfoTip'
 import MarkButtons from './MarkButtons'
 import RateFooter from './RateFooter'
 import StepsToggle from './StepsToggle'
@@ -233,7 +233,7 @@ function Review({ data, draft, edit }: StepProps) {
             <div key={section.id} className="goal-group">
               <div className="goal-group-head">
                 <h3 className="section-label">
-                  {section.name} <InfoTip about={section.name} text={section.tip} />
+                  {section.name} <SectionTip section={section} />
                 </h3>
                 <span>{goals.filter((g) => markOf(g.id).completed).length}/{goals.length}</span>
               </div>
@@ -445,7 +445,7 @@ function Plan({ data, draft, edit, error, saving, onDone }: StepProps & {
               <div key={section.id} className="goal-group plan-group">
                 <div className="goal-group-title">
                   <h3 className="section-label">
-                    {section.name} <InfoTip about={section.name} text={section.tip} />
+                    {section.name} <SectionTip section={section} />
                   </h3>
                   <button
                     type="button"

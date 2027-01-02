@@ -6,7 +6,7 @@ import type { LayoutContext } from '../lib/layout'
 import { STEP_PATHS, toSunday, todayIn, weekOver } from '../lib/onboarding'
 import { formatDate, weeksBetween } from '../lib/weeks'
 import EditChapter from './EditChapter'
-import InfoTip from './InfoTip'
+import { SectionTip } from './InfoTip'
 import StatsChart, { type Point } from './StatsChart'
 import { CheckIcon, CrossIcon, HalfIcon, TrashIcon } from './icons'
 import './Home.css'
@@ -139,7 +139,7 @@ function ChapterGoals({ chapterId, initial }: { chapterId: string; initial: Chap
         return (
           <div key={section.id} className="goal-group">
             <h3 className="section-label">
-              {section.name} <InfoTip about={section.name} text={section.tip} />
+              {section.name} <SectionTip section={section} />
             </h3>
             <ul>
               {inSection.map((goal) => (

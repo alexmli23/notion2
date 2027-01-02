@@ -4,7 +4,7 @@ import { useFoldedSteps } from '../lib/foldedSteps'
 import { toSaturday } from '../lib/onboarding'
 import { formatDate } from '../lib/weeks'
 import { markClass } from '../lib/results'
-import InfoTip from './InfoTip'
+import { SectionTip } from './InfoTip'
 import MarkButtons from './MarkButtons'
 import StepsToggle from './StepsToggle'
 
@@ -34,7 +34,7 @@ export default function TopCard({ entry, sunday, onMark }: Props) {
             <div key={section.id} className="empty-goals">
               <div className="goal-group-title">
                 <h3 className="section-label">
-                  {section.name} <InfoTip about={section.name} text={section.tip} />
+                  {section.name} <SectionTip section={section} />
                 </h3>
               </div>
               <p>{section.example}</p>
@@ -67,7 +67,7 @@ export default function TopCard({ entry, sunday, onMark }: Props) {
             <div key={section.id}>
               <div className="goal-group-title">
                 <h3 className="section-label">
-                  {section.name} <InfoTip about={section.name} text={section.tip} />
+                  {section.name} <SectionTip section={section} />
                 </h3>
               </div>
               <div className="goal-scroll">

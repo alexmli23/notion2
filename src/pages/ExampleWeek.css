@@ -1,0 +1,10 @@
+/* A made-up week with kudos and a comment: the walkthrough and the About page */
+.example-week { padding: 20px 24px; border-radius: 28px; background: var(--card); }
+.example-week header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.example-week header strong { font-size: 22px; letter-spacing: -0.03em; }
+.example-week header span { color: var(--ink-muted); font-size: 13px; }
+.example-week li { padding: 6px 0; }
+.example-week .example-kudos { display: flex; gap: 10px; margin-top: 10px; padding: 8px 0; font-size: 15px; }
+.example-week .example-kudos .icon { flex: none; margin-top: 2px; fill: currentColor; color: light-dark(#c0392b, #ec8b7f); }
+.example-week .example-comment { display: flex; gap: 10px; padding: 10px 14px; border-radius: 18px; background: var(--page); font-size: 15px; line-height: 1.35; }
+.example-week .example-comment > span:first-child { display: grid; flex: none; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #2f55c4; color: #fff; font-size: 12px; font-weight: 700; }

@@ -49,6 +49,7 @@ export default function App() {
           {/* Each step used to have its own page */}
           <Route path="*" element={<Navigate to="/onboarding" replace />} />
         </Route>
+        <Route path="/about/walkthrough" element={<Walkthrough replay />} />
         <Route path="*" element={<ComingSoon />} />
       </Routes>
     </BrowserRouter>

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { TRELLIS } from '../lib/trellis'
+import './TrellisArt.css'
 
 // The trellis with two stems winding around it. They grow in once, when the walkthrough opens.
 

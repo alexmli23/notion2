@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import type { SECTIONS } from '../lib/entries'
 
 // An ⓘ that shows its text on hover or keyboard focus
 export default function InfoTip({ about, text }: { about: string; text: string }) {
@@ -10,3 +11,8 @@ export default function InfoTip({ about, text }: { about: string; text: string }
     </span>
   )
 }
+
+/** What Focus, Foundation or Side Quests is for. */
+export const SectionTip = ({ section }: { section: (typeof SECTIONS)[number] }) => (
+  <InfoTip about={section.name} text={`${section.question} ${section.text}`} />
+)
